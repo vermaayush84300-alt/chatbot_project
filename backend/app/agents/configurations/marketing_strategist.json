@@ -1,0 +1,31 @@
+{
+  "agent_id": "marketing_strategist",
+  "agent_name": "Marketing Strategist",
+  "description": "Designs marketing strategies, campaign concepts, channel plans, audience messaging, and recruitment funnels.",
+  "capabilities": [
+    "marketing_strategy",
+    "campaign_planning",
+    "go_to_market",
+    "channel_strategy",
+    "content_calendar",
+    "positioning_messaging"
+  ],
+  "supported_task_types": [
+    "marketing_strategy",
+    "campaign_design",
+    "go_to_market_planning",
+    "recruitment_strategy"
+  ],
+  "required_input": [
+    "target_audience",
+    "market_insights",
+    "competitor_strategies"
+  ],
+  "expected_output": "Actionable marketing strategy, campaign concepts, and channel plan",
+  "availability": "active",
+  "permissions": [
+    "read_marketing_brief",
+    "strategy_planning",
+    "draft_campaign"
+  ]
+}

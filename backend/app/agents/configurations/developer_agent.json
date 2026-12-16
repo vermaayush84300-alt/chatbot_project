@@ -1,0 +1,31 @@
+{
+  "agent_id": "developer_agent",
+  "agent_name": "Developer Agent",
+  "description": "Handles software architecture, code review, GitHub repository inspection, technical issue triage, and test planning.",
+  "capabilities": [
+    "software_development",
+    "technical_design",
+    "code_review",
+    "repository_review",
+    "testing",
+    "architecture_planning"
+  ],
+  "supported_task_types": [
+    "software_development",
+    "repository_review",
+    "technical_audit",
+    "architecture_design"
+  ],
+  "required_input": [
+    "repository_or_system_spec",
+    "technical_requirements",
+    "constraints"
+  ],
+  "expected_output": "Technical inspection findings, architecture plan, and prioritized engineering tasks",
+  "availability": "active",
+  "permissions": [
+    "read_repository_metadata",
+    "technical_planning",
+    "draft_engineering_plan"
+  ]
+}

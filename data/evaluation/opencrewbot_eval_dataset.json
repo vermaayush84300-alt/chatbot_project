@@ -1,0 +1,256 @@
+{
+  "dataset_name": "OpenCrewBot-2.0-Module1-Evaluation",
+  "version": "1.0.0",
+  "source": "Manually authored OpenCrewBot 2.0 Module 1 business planning scenarios (separate from microsoft/Taskbench).",
+  "note": "Initial curated evaluation suite of 25 scenarios covering the required business domains, agent selection, dependencies, and edge cases.",
+  "scenarios": [
+    {
+      "id": "EVAL-01",
+      "category": "overseas_education_market_research",
+      "instruction": "Research the overseas education market, identify five competitors, analyze their marketing strategies, and prepare a detailed report.",
+      "expected_domain": "overseas_education",
+      "expected_competitor_count": 5,
+      "expected_capabilities": ["market_research", "competitor_analysis", "marketing_strategy", "report_writing"],
+      "expected_agents": ["market_researcher", "competitor_analyst", "marketing_strategist", "report_writer"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-02",
+      "category": "competitor_analysis",
+      "instruction": "Research the competitive landscape for MeetUniversity, compare 4 competitors on pricing and positioning, and prepare a summary report.",
+      "expected_domain": "overseas_education",
+      "expected_competitor_count": 4,
+      "expected_capabilities": ["market_research", "competitor_analysis", "report_writing"],
+      "expected_agents": ["market_researcher", "competitor_analyst", "report_writer"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-03",
+      "category": "student_recruitment_strategy",
+      "instruction": "Create a student recruitment strategy targeting Class 11 students for Aspirations and prepare a 30-day content calendar.",
+      "expected_domain": "overseas_education",
+      "expected_capabilities": ["marketing_strategy"],
+      "expected_agents": ["marketing_strategist"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-04",
+      "category": "marketing_campaign",
+      "instruction": "Research our target market for study abroad counseling, design a digital marketing campaign, and prepare a briefing report.",
+      "expected_domain": "overseas_education",
+      "expected_capabilities": ["market_research", "marketing_strategy", "report_writing"],
+      "expected_agents": ["market_researcher", "marketing_strategist", "report_writer"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-05",
+      "category": "sales_analysis",
+      "instruction": "Analyze the sales spreadsheet to identify conversion bottlenecks and segment revenue opportunities, then prepare recommendations.",
+      "expected_domain": "sales_analytics",
+      "expected_capabilities": ["data_analysis", "report_writing"],
+      "expected_agents": ["data_analyst", "report_writer"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-06",
+      "category": "financial_projections",
+      "instruction": "Prepare 3-year financial projections, budget breakdown, and cost assumptions for launching a new B2B SaaS tier.",
+      "expected_domain": "financial_planning",
+      "expected_capabilities": ["financial_analysis"],
+      "expected_agents": ["financial_analyst"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-07",
+      "category": "business_feasibility",
+      "instruction": "Evaluate the business feasibility of an AI tutoring platform by researching the market, modeling financial projections, and writing an executive report.",
+      "expected_domain": "financial_planning",
+      "expected_capabilities": ["market_research", "financial_analysis", "report_writing"],
+      "expected_agents": ["market_researcher", "financial_analyst", "report_writer"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-08",
+      "category": "startup_research",
+      "instruction": "Conduct startup research on fintech lending in Southeast Asia, benchmark 3 competitors, and deliver a market brief.",
+      "expected_domain": "startup_research",
+      "expected_competitor_count": 3,
+      "expected_capabilities": ["market_research", "competitor_analysis", "report_writing"],
+      "expected_agents": ["market_researcher", "competitor_analyst", "report_writer"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-09",
+      "category": "marketing_strategy",
+      "instruction": "Develop a go-to-market marketing strategy for an enterprise HR analytics product.",
+      "expected_domain": "marketing",
+      "expected_capabilities": ["marketing_strategy"],
+      "expected_agents": ["marketing_strategist"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-10",
+      "category": "github_repository_review",
+      "instruction": "Inspect the GitHub repository, identify technical issues, prioritize improvements, and prepare a technical report.",
+      "expected_domain": "software_engineering",
+      "expected_capabilities": ["software_development", "report_writing"],
+      "expected_agents": ["developer_agent", "report_writer"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-11",
+      "category": "parallel_multi_agent",
+      "instruction": "Research the EV market in India, analyze our sales funnel spreadsheet, and review the GitHub repository in parallel before preparing an executive report.",
+      "expected_capabilities": ["market_research", "data_analysis", "software_development", "report_writing"],
+      "expected_agents": ["market_researcher", "data_analyst", "developer_agent", "report_writer"],
+      "expect_parallel": true,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-12",
+      "category": "parallel_multi_agent",
+      "instruction": "Prepare financial cost forecasts and review our backend repository architecture, then consolidate everything into a report.",
+      "expected_domain": "software_engineering",
+      "expected_capabilities": ["financial_analysis", "software_development", "report_writing"],
+      "expected_agents": ["financial_analyst", "developer_agent", "report_writer"],
+      "expect_parallel": true,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-13",
+      "category": "simple_instruction",
+      "instruction": "Benchmark 5 edtech competitors.",
+      "expected_domain": "general_business",
+      "expected_competitor_count": 5,
+      "expected_capabilities": ["competitor_analysis"],
+      "expected_agents": ["competitor_analyst"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-14",
+      "category": "simple_instruction",
+      "instruction": "Plan an internal knowledge-sharing workshop.",
+      "expected_domain": "general_business",
+      "expected_capabilities": ["planning"],
+      "expected_agents": ["chief_of_staff"],
+      "expect_parallel": false,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-15",
+      "category": "missing_capability",
+      "instruction": "Perform a formal legal compliance audit and file patent trademarks for our brand.",
+      "expected_domain": "general_business",
+      "expected_capabilities": ["legal_compliance"],
+      "expected_agents": [],
+      "expect_unassigned_task": true,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-16",
+      "category": "missing_capability",
+      "instruction": "Conduct clinical laboratory drug trials and prepare a medical trial report.",
+      "expected_domain": "general_business",
+      "expected_capabilities": ["medical_clinical", "report_writing"],
+      "expected_agents": ["report_writer"],
+      "expect_unassigned_task": true,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-17",
+      "category": "deadline_and_priority",
+      "instruction": "Urgently analyze Q4 sales conversion funnel metrics and deliver an executive brief by Friday.",
+      "expected_domain": "sales_analytics",
+      "expected_priority": "urgent",
+      "expected_deadline": "Friday",
+      "expected_capabilities": ["data_analysis", "report_writing"],
+      "expected_agents": ["data_analyst", "report_writer"],
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-18",
+      "category": "complex_multi_agent",
+      "instruction": "Research the global EdTech market, benchmark 6 competitors, model 2-year financial revenue projections, design a marketing campaign, and synthesize a comprehensive board report.",
+      "expected_competitor_count": 6,
+      "expected_capabilities": ["market_research", "competitor_analysis", "financial_analysis", "marketing_strategy", "report_writing"],
+      "expected_agents": ["market_researcher", "competitor_analyst", "financial_analyst", "marketing_strategist", "report_writer"],
+      "expect_parallel": true,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-19",
+      "category": "agent_selection",
+      "instruction": "Audit the OpenCrewBot Python backend codebase for architecture bottlenecks and test gaps.",
+      "expected_domain": "software_engineering",
+      "expected_capabilities": ["software_development"],
+      "expected_agents": ["developer_agent"],
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-20",
+      "category": "agent_selection",
+      "instruction": "Analyze customer retention dataset and design KPI visualization dashboards.",
+      "expected_capabilities": ["data_analysis"],
+      "expected_agents": ["data_analyst"],
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-21",
+      "category": "dependency_scenario",
+      "instruction": "Research the AI SaaS market in Europe, identify 3 competitors, and analyze their go-to-market marketing strategy.",
+      "expected_domain": "marketing",
+      "expected_competitor_count": 3,
+      "expected_capabilities": ["market_research", "competitor_analysis", "marketing_strategy"],
+      "expected_agents": ["market_researcher", "competitor_analyst", "marketing_strategist", "report_writer"],
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-22",
+      "category": "dependency_scenario",
+      "instruction": "Analyze sales funnel data, review the checkout API repository, and compile a unified improvement report.",
+      "expected_domain": "software_engineering",
+      "expected_capabilities": ["data_analysis", "software_development", "report_writing"],
+      "expected_agents": ["data_analyst", "developer_agent", "report_writer"],
+      "expect_parallel": true,
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-23",
+      "category": "financial_projections",
+      "instruction": "Evaluate unit economics, customer acquisition cost, and revenue forecast for our study abroad counseling product.",
+      "expected_domain": "overseas_education",
+      "expected_capabilities": ["financial_analysis"],
+      "expected_agents": ["financial_analyst"],
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-24",
+      "category": "startup_research",
+      "instruction": "Assess startup market opportunities in climate tech supply chain analytics and prepare a strategic summary.",
+      "expected_domain": "startup_research",
+      "expected_capabilities": ["market_research", "report_writing"],
+      "expected_agents": ["market_researcher", "report_writer"],
+      "expect_dag_valid": true
+    },
+    {
+      "id": "EVAL-25",
+      "category": "constraint_extraction",
+      "instruction": "Research Indian university partnership trends using only public sources without paid surveys and prepare a brief report.",
+      "expected_domain": "overseas_education",
+      "expected_capabilities": ["market_research", "report_writing"],
+      "expected_agents": ["market_researcher", "report_writer"],
+      "expect_dag_valid": true
+    }
+  ]
+}

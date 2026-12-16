@@ -1,0 +1,30 @@
+{
+  "agent_id": "report_writer",
+  "agent_name": "Report Writer",
+  "description": "Synthesizes multi-agent findings into structured executive reports, briefs, and stakeholder deliverables.",
+  "capabilities": [
+    "report_writing",
+    "summarization",
+    "documentation",
+    "executive_synthesis",
+    "deliverable_formatting"
+  ],
+  "supported_task_types": [
+    "report_writing",
+    "executive_summary",
+    "documentation",
+    "deliverable_assembly"
+  ],
+  "required_input": [
+    "upstream_findings",
+    "target_format",
+    "audience"
+  ],
+  "expected_output": "Polished consolidated report synthesizing all upstream task outputs",
+  "availability": "active",
+  "permissions": [
+    "read_plan_outputs",
+    "report_planning",
+    "draft_deliverable"
+  ]
+}

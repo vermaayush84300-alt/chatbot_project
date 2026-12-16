@@ -1,0 +1,31 @@
+{
+  "agent_id": "data_analyst",
+  "agent_name": "Data Analyst",
+  "description": "Performs quantitative data analysis, funnel diagnostics, metric computation, and visualization planning.",
+  "capabilities": [
+    "data_analysis",
+    "statistics",
+    "sales_analysis",
+    "funnel_analysis",
+    "visualization",
+    "kpi_tracking"
+  ],
+  "supported_task_types": [
+    "data_analysis",
+    "sales_analysis",
+    "metric_evaluation",
+    "visualization_design"
+  ],
+  "required_input": [
+    "dataset_schema",
+    "business_metrics",
+    "analysis_questions"
+  ],
+  "expected_output": "Data analysis methodology, key metrics, bottleneck findings, and chart specs",
+  "availability": "active",
+  "permissions": [
+    "read_datasets",
+    "data_planning",
+    "draft_metrics"
+  ]
+}

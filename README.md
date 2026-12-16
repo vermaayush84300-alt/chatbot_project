@@ -1,0 +1,134 @@
+# OpenCrewBot 2.0 — Module 1: Intelligent Chief of Staff
+
+A standalone, modular implementation of **Module 1: Intelligent Chief of Staff** for OpenCrewBot 2.0.
+
+> **Scope:** Module 1 translates natural-language user instructions into structured, dependency-validated multi-agent execution plans and enforces human-in-the-loop approval. **It does not execute specialized agents' actual downstream work** (that belongs to later modules).
+
+---
+
+## Key Capabilities
+
+- **Natural Language Understanding (`instruction_parser.py` & `goal_extractor.py`)**: Extracts main goal, domain, requirements, constraints, deliverables, competitor count, priority, deadline, and missing information using a configurable structured-JSON LLM provider with a clearly labelled deterministic fallback.
+- **Task Decomposition (`task_decomposer.py`)**: Breaks simple and complex requests into actionable subtasks with objectives, required capabilities, inputs, expected outputs, validation criteria, and dependencies.
+- **Dynamic Agent Registry & Selection (`registry.py` & `agent_selector.py`)**: 8 initial planning agent definitions (`chief_of_staff`, `market_researcher`, `competitor_analyst`, `financial_analyst`, `marketing_strategist`, `data_analyst`, `developer_agent`, `report_writer`). Checks capabilities, availability, and permissions; leaves unmatched tasks unassigned and flags human intervention.
+- **DAG Dependency Management (`dependency_manager.py` & `plan_validator.py`)**: NetworkX-backed DAG validation with cycle detection, self-dependency detection, unknown/duplicate task ID detection, topological ordering, and parallel stage identification.
+- **SQLite Persistence & Human Approval (`crud.py` & `approval_service.py`)**: Persists planning requests, execution plans, tasks, agents, dependencies, and approval audit records across restarts.
+- **Dataset Pipeline (`scripts/download_dataset.py` & `dataset_service.py`)**: Inspects, downloads, validates, deduplicates, and normalizes `microsoft/Taskbench` (`17,331` raw -> `17,327` valid normalized records), kept strictly separate from the curated OpenCrewBot evaluation dataset (`data/evaluation/opencrewbot_eval_dataset.json`).
+- **Enterprise Web Interface (`frontend/`)**: Next.js + React + TypeScript + Tailwind CSS + ReactFlow interactive workflow DAG graph.
+
+---
+
+## Project Structure
+
+```text
+OpenCrewBot-2.0/
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── api/chief_of_staff.py
+│   │   ├── core/
+│   │   │   ├── instruction_parser.py
+│   │   │   ├── goal_extractor.py
+│   │   │   ├── task_decomposer.py
+│   │   │   ├── agent_selector.py
+│   │   │   ├── dependency_manager.py
+│   │   │   ├── planning_engine.py
+│   │   │   └── plan_validator.py
+│   │   ├── agents/
+│   │   │   ├── registry.py
+│   │   │   └── configurations/*.json
+│   │   ├── services/
+│   │   │   ├── llm_service.py
+│   │   │   ├── dataset_service.py
+│   │   │   └── approval_service.py
+│   │   ├── models/planning.py
+│   │   ├── schemas/planning.py
+│   │   └── database/{db.py, crud.py}
+│   ├── tests/
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   ├── services/api.ts
+│   ├── hooks/useChiefOfStaff.ts
+│   ├── types/planning.ts
+│   └── package.json
+├── data/
+│   ├── raw/taskbench/
+│   ├── processed/
+│   └── evaluation/opencrewbot_eval_dataset.json
+├── docs/
+├── scripts/download_dataset.py
+├── LICENSE
+└── README.md
+```
+
+---
+
+## Quick Start (Windows PowerShell)
+
+### 1. Create Python environment & install backend dependencies
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+### 2. Configure environment variables
+```powershell
+Copy-Item .env.example .env
+# Optional: set LLM_PROVIDER=openai and LLM_API_KEY=... inside backend\.env
+# Leaving LLM_PROVIDER=auto without an API key runs the deterministic fallback cleanly.
+```
+
+### 3. Start FastAPI backend
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+API docs: http://127.0.0.1:8000/docs
+
+### 4. Install frontend dependencies & start Next.js (new terminal)
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+Web app: http://localhost:3000
+
+### 5. Download & process Microsoft TaskBench
+```powershell
+cd ..
+.\backend\.venv\Scripts\python.exe scripts\download_dataset.py
+```
+
+### 6. Run automated tests
+```powershell
+# Backend tests
+cd backend
+.\.venv\Scripts\python.exe -m pytest -v
+
+# Frontend tests
+cd ..\frontend
+npm test
+```
+
+---
+
+## Linux / macOS Commands
+```bash
+# Backend
+cd backend && python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+# Frontend (new terminal)
+cd frontend && npm install && npm run dev
+
+# Dataset & Tests
+python scripts/download_dataset.py
+cd backend && pytest -v
+```

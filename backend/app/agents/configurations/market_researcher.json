@@ -1,0 +1,31 @@
+{
+  "agent_id": "market_researcher",
+  "agent_name": "Market Researcher",
+  "description": "Performs market research, industry sizing, customer segmentation, and trend analysis.",
+  "capabilities": [
+    "market_research",
+    "industry_analysis",
+    "trend_analysis",
+    "customer_research",
+    "audience_research",
+    "startup_research"
+  ],
+  "supported_task_types": [
+    "market_analysis",
+    "industry_research",
+    "customer_discovery",
+    "feasibility_research"
+  ],
+  "required_input": [
+    "target_market",
+    "research_scope",
+    "constraints"
+  ],
+  "expected_output": "Structured market research findings, segments, trends, and sources",
+  "availability": "active",
+  "permissions": [
+    "read_public_sources",
+    "research_planning",
+    "draft_findings"
+  ]
+}

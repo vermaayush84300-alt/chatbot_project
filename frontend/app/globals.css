@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  height: 100%;
+  background-color: #f6f8fc;
+  color: #0f172a;
+  font-size: 16px;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+body { margin: 0; overflow-x: hidden; }
+
+::selection { background: #dbeafe; color: #172554; }
+
+:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+
+* { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { border-radius: 99px; background: #cbd5e1; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.app-shell { min-height: 100dvh; }
+.app-sidebar { min-height: 0; }
+.sidebar-scroll { scrollbar-gutter: stable; }
+.chat-scroll { scroll-behavior: smooth; }
+
+@media (max-width: 1023px) {
+  .agent-list { max-height: none; }
+}
+
+.workspace-nav nav { scrollbar-width: thin; scrollbar-color: #a5b4fc transparent; }
+.workspace-nav nav::-webkit-scrollbar { height: 4px; }
+.workspace-nav nav::-webkit-scrollbar-thumb { border-radius: 999px; background: #a5b4fc; }
+
+@media (min-width: 1536px) {
+  .workspace-nav nav { scrollbar-width: none; }
+  .workspace-nav nav::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
+
+.react-flow__node {
+  font-size: 14px;
+}

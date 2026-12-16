@@ -1,0 +1,29 @@
+{
+  "agent_id": "competitor_analyst",
+  "agent_name": "Competitor Analyst",
+  "description": "Identifies competitors, benchmarks products and pricing, and evaluates competitive positioning.",
+  "capabilities": [
+    "competitor_analysis",
+    "benchmarking",
+    "positioning_analysis",
+    "pricing_comparison",
+    "swot_analysis"
+  ],
+  "supported_task_types": [
+    "competitor_analysis",
+    "competitive_benchmarking",
+    "landscape_mapping"
+  ],
+  "required_input": [
+    "domain",
+    "competitor_count",
+    "market_context"
+  ],
+  "expected_output": "Competitor comparison matrix with positioning, strengths, and gaps",
+  "availability": "active",
+  "permissions": [
+    "read_public_sources",
+    "research_planning",
+    "draft_comparison"
+  ]
+}

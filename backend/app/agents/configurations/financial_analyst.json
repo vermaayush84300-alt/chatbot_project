@@ -1,0 +1,31 @@
+{
+  "agent_id": "financial_analyst",
+  "agent_name": "Financial Analyst",
+  "description": "Plans financial modeling, cost breakdowns, unit economics, budget planning, and revenue forecasting.",
+  "capabilities": [
+    "financial_analysis",
+    "cost_analysis",
+    "budgeting",
+    "forecasting",
+    "revenue_modeling",
+    "feasibility_analysis"
+  ],
+  "supported_task_types": [
+    "financial_analysis",
+    "financial_projection",
+    "budget_planning",
+    "business_feasibility"
+  ],
+  "required_input": [
+    "business_assumptions",
+    "time_horizon",
+    "cost_drivers"
+  ],
+  "expected_output": "Financial assumptions, revenue projections, and cost/ROI model",
+  "availability": "active",
+  "permissions": [
+    "read_financial_inputs",
+    "financial_planning",
+    "draft_projections"
+  ]
+}

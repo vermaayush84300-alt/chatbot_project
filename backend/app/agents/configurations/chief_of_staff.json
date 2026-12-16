@@ -1,0 +1,32 @@
+{
+  "agent_id": "chief_of_staff",
+  "agent_name": "Chief of Staff",
+  "description": "Central orchestration and planning agent that parses user goals, coordinates multi-agent delegation, validates DAG dependencies, and enforces human approval.",
+  "capabilities": [
+    "planning",
+    "coordination",
+    "task_decomposition",
+    "goal_extraction",
+    "dependency_management",
+    "plan_validation"
+  ],
+  "supported_task_types": [
+    "planning",
+    "coordination",
+    "scoping",
+    "clarification"
+  ],
+  "required_input": [
+    "natural_language_instruction",
+    "constraints",
+    "priority"
+  ],
+  "expected_output": "Validated multi-agent execution plan with DAG dependencies",
+  "availability": "active",
+  "permissions": [
+    "read_registry",
+    "create_plan",
+    "assign_tasks",
+    "request_approval"
+  ]
+}
