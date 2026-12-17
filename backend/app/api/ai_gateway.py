@@ -39,6 +39,8 @@ def list_provider_status():
         ],
         "selected_provider": llm_service.resolve_provider()[0],
         "selected_model": llm_service.settings.llm_model,
+        "fallback_provider": llm_service.settings.llm_fallback_provider.strip() or None,
+        "fallback_model": llm_service.settings.llm_fallback_model.strip() or None,
     }
 
 
@@ -57,7 +59,12 @@ def test_provider(payload: ProviderTestRequest):
     except LLMRequestError as exc:
         raise HTTPException(
             status_code=503 if exc.retryable else 422,
-            detail={"category": exc.category, "message": str(exc), "retryable": exc.retryable},
+            detail={
+                "category": exc.category,
+                "message": str(exc),
+                "retryable": exc.retryable,
+                "retry_after_seconds": exc.retry_after_seconds,
+            },
         ) from exc
     return {
         "provider": result.provider,

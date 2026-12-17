@@ -12,6 +12,20 @@ import type {
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
 
+export class ApiRequestError extends Error {
+  category?: string;
+  retryable?: boolean;
+  retryAfterSeconds?: number;
+
+  constructor(message: string, options?: { category?: string; retryable?: boolean; retryAfterSeconds?: number }) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.category = options?.category;
+    this.retryable = options?.retryable;
+    this.retryAfterSeconds = options?.retryAfterSeconds;
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -23,8 +37,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
+    let errorOptions: ConstructorParameters<typeof ApiRequestError>[1];
+    const rawBody = await res.text();
     try {
-      const body = await res.json();
+      const body = JSON.parse(rawBody);
       if (typeof body?.detail === "string") {
         message = body.detail;
       } else if (body?.detail?.message) {
@@ -32,12 +48,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
           ? ` — ${body.detail.validation_errors.join("; ")}`
           : "";
         message = `${body.detail.message}${errs}`;
+        errorOptions = {
+          category: body.detail.category,
+          retryable: body.detail.retryable,
+          retryAfterSeconds: body.detail.retry_after_seconds,
+        };
       }
     } catch {
-      const text = await res.text();
-      if (text) message = text;
+      if (rawBody) message = rawBody.slice(0, 500);
     }
-    throw new Error(message);
+    throw new ApiRequestError(message, errorOptions);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

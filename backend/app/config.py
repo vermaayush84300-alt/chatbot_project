@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_base_url: str = ""
     llm_timeout_seconds: int = 30
+    llm_fallback_provider: str = ""
+    llm_fallback_model: str = ""
     openai_api_key: str = ""
     gemini_api_key: str = ""
     anthropic_api_key: str = ""

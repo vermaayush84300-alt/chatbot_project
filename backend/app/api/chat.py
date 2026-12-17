@@ -138,7 +138,12 @@ def chat_with_agent(agent_id: str, payload: AgentChatRequest, db: Session = Depe
         db.rollback()
         raise HTTPException(
             status_code=503 if exc.retryable else 422,
-            detail={"category": exc.category, "message": str(exc), "retryable": exc.retryable},
+            detail={
+                "category": exc.category,
+                "message": str(exc),
+                "retryable": exc.retryable,
+                "retry_after_seconds": exc.retry_after_seconds,
+            },
         ) from exc
 
     # Save only the new user turn for an existing conversation; the first legacy

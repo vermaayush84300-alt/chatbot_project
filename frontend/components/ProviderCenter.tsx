@@ -5,14 +5,14 @@ import { CheckCircle2, Circle, LoaderCircle, RefreshCw, Server, XCircle } from "
 import { API_BASE_URL } from "@/services/api";
 
 type Provider = { provider: string; label: string; configured: boolean; status: "configured" | "not_configured"; credential_source: string };
-type Registry = { providers: Provider[]; selected_provider: string; selected_model: string };
+type Registry = { providers: Provider[]; selected_provider: string; selected_model: string; fallback_provider?: string | null; fallback_model?: string | null };
 type TestResult = { provider: string; model: string; status: string; validated: boolean; latency_ms: number };
 const DEFAULT_MODELS: Record<string, string> = {
   openai: "gpt-4o-mini",
   gemini: "gemini-3.8-flash",
   anthropic: "claude-3-5-haiku-latest",
   groq: "llama-3.3-70b-versatile",
-  openrouter: "openai/gpt-4o-mini",
+  openrouter: "openrouter/free",
   ollama: "qwen3:4b",
 };
 
@@ -90,9 +90,14 @@ export function ProviderCenter() {
           {error && <div className="mt-3 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-[11px] text-rose-800"><XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{error}</span></div>}
         </div>
       </div>
+      <div className="border-t border-slate-100 px-5 py-3 text-[11px] text-slate-600 sm:px-6">
+        {registry?.fallback_provider
+          ? <>Backup chat provider: <b className="text-slate-800">{registry.fallback_provider}</b>{registry.fallback_model ? ` · ${registry.fallback_model}` : " · model not configured"}</>
+          : "No backup chat provider configured. Configure one in backend/.env to let chats fail over when the primary provider is unavailable."}
+      </div>
       <details className="border-t border-slate-100 px-5 py-4 sm:px-6">
         <summary className="cursor-pointer text-xs font-semibold text-blue-700 hover:text-blue-900">Configure OpenAI or Google Gemini</summary>
-        <div className="mt-3 grid gap-4 text-xs leading-5 text-slate-600 md:grid-cols-2">
+        <div className="mt-3 grid gap-4 text-xs leading-5 text-slate-600 md:grid-cols-2 2xl:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <h3 className="font-semibold text-slate-900">OpenAI · selected by default</h3>
             <ol className="mt-2 list-decimal space-y-1 pl-4">
@@ -109,8 +114,17 @@ export function ProviderCenter() {
             </ol>
             <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-5 text-slate-100">{`LLM_PROVIDER=gemini\nLLM_MODEL=gemini-3.8-flash\nGEMINI_API_KEY=your_key_here`}</pre>
           </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <h3 className="font-semibold text-slate-900">OpenRouter · free models</h3>
+            <ol className="mt-2 list-decimal space-y-1 pl-4">
+              <li>Create a free account and key on <a className="font-semibold text-blue-700 underline" href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">OpenRouter API keys</a>.</li>
+              <li>Set this in <code className="rounded bg-white px-1">backend/.env</code>:</li>
+            </ol>
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-5 text-slate-100">{`LLM_PROVIDER=openrouter\nLLM_MODEL=openrouter/free\nOPENROUTER_API_KEY=your_key_here`}</pre>
+            <p className="mt-2 text-[11px] text-slate-500">Free models have request limits and availability can vary. The test model field defaults to the free router for OpenRouter.</p>
+          </div>
         </div>
-        <p className="mt-3 text-[11px] text-slate-600">Replace <code className="rounded bg-slate-100 px-1">your_key_here</code> in the local backend file, save it, then restart the backend. Keep the key out of chat and browser code. Return here, refresh providers, and send the real test request. The model field only overrides that test request.</p>
+        <p className="mt-3 text-[11px] text-slate-600">Replace <code className="rounded bg-slate-100 px-1">your_key_here</code> in the local backend file, save it, then restart the backend. Keep the key out of chat and browser code. Return here, refresh providers, and send the real test request. The model field only overrides that test request. For opt-in chat failover, set <code className="rounded bg-slate-100 px-1">LLM_FALLBACK_PROVIDER</code> and <code className="rounded bg-slate-100 px-1">LLM_FALLBACK_MODEL</code> in <code className="rounded bg-slate-100 px-1">backend/.env</code>, and configure that provider&apos;s key as well.</p>
       </details>
     </section>
   );

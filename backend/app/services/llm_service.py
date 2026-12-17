@@ -20,10 +20,11 @@ class LLMUnavailableError(RuntimeError):
 
 
 class LLMRequestError(LLMUnavailableError):
-    def __init__(self, message: str, category: str, retryable: bool) -> None:
+    def __init__(self, message: str, category: str, retryable: bool, retry_after_seconds: int | None = None) -> None:
         super().__init__(message)
         self.category = category
         self.retryable = retryable
+        self.retry_after_seconds = retry_after_seconds
 
 
 @dataclass
@@ -170,6 +171,49 @@ class LLMService:
         provider_override: str | None = None,
     ) -> LLMChatResponse:
         """Generate ordinary assistant text through the configured official provider API."""
+        # Provider checks and explicit provider tests must exercise exactly the
+        # selected provider. Chat requests can fail over only when an operator
+        # has explicitly configured a backup provider in backend/.env.
+        if provider_override is not None:
+            return self._generate_response_once(system_prompt, messages, model, provider_override)
+
+        try:
+            return self._generate_response_once(system_prompt, messages, model, None)
+        except LLMRequestError as primary_error:
+            fallback_provider = self.settings.llm_fallback_provider.strip().lower()
+            should_fail_over = primary_error.retryable or primary_error.category in {
+                "PROVIDER_QUOTA_EXCEEDED",
+                "INVALID_API_KEY",
+            }
+            if not fallback_provider or not should_fail_over:
+                raise
+            if fallback_provider == self.resolve_provider()[0] or not self.is_llm_configured(fallback_provider):
+                raise
+
+            fallback_model = self.settings.llm_fallback_model.strip()
+            if not fallback_model:
+                raise LLMRequestError(
+                    f"The primary AI provider failed ({primary_error}). Set LLM_FALLBACK_MODEL for the configured backup provider.",
+                    "BACKUP_MODEL_NOT_CONFIGURED",
+                    False,
+                ) from primary_error
+            try:
+                return self._generate_response_once(system_prompt, messages, fallback_model, fallback_provider)
+            except LLMRequestError as fallback_error:
+                raise LLMRequestError(
+                    f"The primary AI provider failed ({primary_error}). The configured backup provider also failed ({fallback_error}).",
+                    "ALL_CONFIGURED_PROVIDERS_FAILED",
+                    fallback_error.retryable,
+                    fallback_error.retry_after_seconds,
+                ) from fallback_error
+
+    def _generate_response_once(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+        model: str | None,
+        provider_override: str | None,
+    ) -> LLMChatResponse:
         provider, api_key, base_url = self.resolve_provider(provider_override)
         request_id = f"llmreq_{uuid.uuid4().hex[:12]}"
         chosen_model = (model or self.settings.llm_model).strip()
@@ -199,7 +243,10 @@ class LLMService:
                 }
                 response = httpx.post(url, headers=headers, json=payload, timeout=self.settings.llm_timeout_seconds)
                 data = self._checked_json(response)
-                content = data["choices"][0]["message"]["content"]
+                choices = data.get("choices")
+                if not isinstance(choices, list) or not choices:
+                    raise LLMRequestError("The AI provider returned no chat choices. Check the selected model and try again.", "EMPTY_CHOICES", False)
+                content = choices[0].get("message", {}).get("content")
                 usage = data.get("usage") or {}
             elif provider == "ollama":
                 url = f"{base_url.rstrip('/')}/api/chat"
@@ -238,7 +285,20 @@ class LLMService:
                     timeout=self.settings.llm_timeout_seconds,
                 )
                 data = self._checked_json(response)
-                content = "".join(part.get("text", "") for part in data["candidates"][0]["content"]["parts"])
+                candidates = data.get("candidates")
+                if not isinstance(candidates, list) or not candidates:
+                    feedback = data.get("promptFeedback") or {}
+                    block_reason = feedback.get("blockReason") if isinstance(feedback, dict) else None
+                    if block_reason:
+                        raise LLMRequestError(
+                            f"Gemini blocked this prompt ({block_reason}). Rephrase the request and try again.",
+                            "CONTENT_BLOCKED",
+                            False,
+                        )
+                    raise LLMRequestError("Gemini returned no answer candidates. Check model availability and request limits.", "EMPTY_CHOICES", False)
+                candidate_content = candidates[0].get("content", {})
+                parts = candidate_content.get("parts", []) if isinstance(candidate_content, dict) else []
+                content = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
                 usage = data.get("usageMetadata") or {}
         except LLMRequestError:
             raise
@@ -270,7 +330,34 @@ class LLMService:
             if response.status_code == 404:
                 raise LLMRequestError("The configured model or provider endpoint was not found.", "MODEL_NOT_FOUND", False)
             if response.status_code == 429:
-                raise LLMRequestError("The AI provider rate limit was reached. Try again shortly.", "RATE_LIMIT_EXCEEDED", True)
+                try:
+                    body = response.json()
+                except ValueError:
+                    body = {}
+                provider_error = body.get("error", {}) if isinstance(body, dict) else {}
+                if not isinstance(provider_error, dict):
+                    provider_error = {}
+                error_code = str(provider_error.get("code") or provider_error.get("type") or "").lower()
+                error_text = str(provider_error.get("message") or "").lower()
+                quota_markers = ("quota", "billing", "insufficient_quota", "usage_limit", "hard_limit")
+                if any(marker in error_code or marker in error_text for marker in quota_markers):
+                    raise LLMRequestError(
+                        "The AI provider account has reached its usage quota. Add available provider quota or configure another provider, then retry.",
+                        "PROVIDER_QUOTA_EXCEEDED",
+                        False,
+                    )
+                retry_after = response.headers.get("Retry-After", "").strip()
+                try:
+                    retry_after_seconds = max(1, min(3600, int(float(retry_after)))) if retry_after else None
+                except ValueError:
+                    retry_after_seconds = None
+                wait_message = f" Wait about {retry_after_seconds} seconds before retrying." if retry_after_seconds else " Try again shortly."
+                raise LLMRequestError(
+                    f"The AI provider is temporarily rate-limiting requests.{wait_message}",
+                    "RATE_LIMIT_EXCEEDED",
+                    True,
+                    retry_after_seconds,
+                )
             if response.status_code in {400, 422}:
                 raise LLMRequestError("The AI provider rejected the request. Check the model and request configuration.", "INVALID_REQUEST", False)
             raise LLMRequestError("The AI provider is temporarily unavailable.", "PROVIDER_UNAVAILABLE", True)

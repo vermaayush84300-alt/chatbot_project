@@ -32,8 +32,7 @@ import { RoomDrawer } from "@/components/RoomDrawer";
 import { Sidebar, WorkspaceNav } from "@/components/Sidebar";
 import { WorkflowGraph } from "@/components/WorkflowGraph";
 import { WorkspaceView } from "@/components/WorkspaceView";
-import { chiefOfStaffApi } from "@/services/api";
-import { API_BASE_URL } from "@/services/api";
+import { ApiRequestError, chiefOfStaffApi, API_BASE_URL } from "@/services/api";
 import { useChiefOfStaff } from "@/hooks/useChiefOfStaff";
 import type { NavSection, WorkspaceRoom } from "@/types/planning";
 
@@ -51,7 +50,7 @@ export default function HomePage() {
   const [presetInstruction, setPresetInstruction] = useState<string | undefined>();
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [chatInput, setChatInput] = useState("");
-  const [chatLog, setChatLog] = useState<Array<{ role: "user" | "agent"; text: string; provider?: string; model?: string; isError?: boolean; createdAt?: string }>>([]);
+  const [chatLog, setChatLog] = useState<Array<{ role: "user" | "agent"; text: string; provider?: string; model?: string; isError?: boolean; errorCategory?: string; retryable?: boolean; createdAt?: string }>>([]);
   const [chatPending, setChatPending] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversationList, setConversationList] = useState<Array<{ conversation_id: string; title: string; updated_at: string }>>([]);
@@ -239,7 +238,14 @@ export default function HomePage() {
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "The AI response could not be loaded.";
-      if (chatRequestId.current === requestId) setChatLog((prev) => [...prev, { role: "agent", text: message, isError: true, createdAt: new Date().toISOString() }]);
+      if (chatRequestId.current === requestId) setChatLog((prev) => [...prev, {
+        role: "agent",
+        text: message,
+        isError: true,
+        errorCategory: err instanceof ApiRequestError ? err.category : undefined,
+        retryable: err instanceof ApiRequestError ? err.retryable : undefined,
+        createdAt: new Date().toISOString(),
+      }]);
     } finally {
       if (chatRequestId.current === requestId) setChatPending(false);
     }
@@ -479,7 +485,7 @@ export default function HomePage() {
                         <div className={`mt-2 flex items-center justify-between gap-5 text-[10px] ${msg.role === "user" ? "text-slate-300" : "text-slate-400"}`}>
                           <span>{msg.provider && msg.model ? `${msg.provider} · ${msg.model}` : msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
                           {msg.role === "agent" && !msg.isError && <button type="button" aria-label="Copy response" onClick={() => { void navigator.clipboard.writeText(msg.text).then(() => setChatNotice("Response copied to clipboard.")).catch(() => setChatNotice("Clipboard access is unavailable in this browser.")); }} className="inline-flex items-center gap-1 opacity-0 transition hover:text-blue-600 focus:opacity-100 group-hover:opacity-100"><Copy className="h-3 w-3" /> Copy</button>}
-                          {msg.role === "agent" && msg.isError && <button type="button" onClick={() => { const lastPrompt = [...chatLog.slice(0, i)].reverse().find((entry) => entry.role === "user")?.text; if (lastPrompt) void handleAgentChat(lastPrompt); }} className="inline-flex items-center gap-1 font-semibold hover:text-rose-950"><RefreshCw className="h-3 w-3" /> Retry</button>}
+                          {msg.role === "agent" && msg.isError && (msg.retryable === false ? <button type="button" onClick={() => { setSection("intelligence"); setMode("hub"); }} className="inline-flex items-center gap-1 font-semibold hover:text-rose-950">Configure provider</button> : <button type="button" onClick={() => { const lastPrompt = [...chatLog.slice(0, i)].reverse().find((entry) => entry.role === "user")?.text; if (lastPrompt) void handleAgentChat(lastPrompt); }} className="inline-flex items-center gap-1 font-semibold hover:text-rose-950"><RefreshCw className="h-3 w-3" /> Retry</button>)}
                         </div>
                       </div>
                     </div>)
