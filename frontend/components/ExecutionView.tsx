@@ -157,7 +157,7 @@ export function ExecutionView({ plans, onGoToApprovals }: ExecutionViewProps) {
               <select
                 value={selectedPlanId}
                 onChange={(e) => setSelectedPlanId(e.target.value)}
-                className="min-w-[260px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
               >
                 {approvedPlans.map((p) => (
                   <option key={p.plan_id} value={p.plan_id}>

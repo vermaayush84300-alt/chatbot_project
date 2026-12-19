@@ -163,7 +163,7 @@ export function WorkflowGraph({ plan, plans = [], onSelectPlan }: WorkflowGraphP
         </div>
       )}
 
-      <div className="h-[620px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="workflow-canvas h-[620px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <ReactFlow
           key={plan.plan_id}
           nodes={nodes}

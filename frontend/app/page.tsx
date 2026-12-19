@@ -46,6 +46,8 @@ const SECTION_TITLES: Record<NavSection, string> = {
 
 export default function HomePage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
   const [mode, setMode] = useState<"hub" | "agent">("hub");
   const [section, setSection] = useState<NavSection>("workspace");
   const [presetInstruction, setPresetInstruction] = useState<string | undefined>();
@@ -66,6 +68,17 @@ export default function HomePage() {
   const [roomDrawerOpen, setRoomDrawerOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const chatRequestId = useRef(0);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen && !mobileProfileOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") { setMobileSidebarOpen(false); setMobileProfileOpen(false); }
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobileSidebarOpen, mobileProfileOpen]);
+
+  useEffect(() => { setMobileProfileOpen(false); }, [mode, selectedAgentId]);
 
   const {
     health,
@@ -270,7 +283,10 @@ export default function HomePage() {
 
   return (
     <div className="app-shell flex min-h-screen flex-col bg-[linear-gradient(135deg,#f2f6ff_0%,#fafbff_48%,#f3f7ff_100%)] lg:flex-row">
-      {sidebarOpen && <Sidebar
+      {mobileSidebarOpen && <button type="button" aria-label="Close sidebar" onClick={() => setMobileSidebarOpen(false)} className="mobile-sidebar-backdrop" />}
+      <div className={`sidebar-shell ${sidebarOpen ? "sidebar-desktop-open" : ""} ${mobileSidebarOpen ? "sidebar-mobile-open" : ""}`} onClickCapture={(event) => { if ((event.target as HTMLElement).closest("button")) setMobileSidebarOpen(false); }}>
+      <button type="button" aria-label="Close sidebar" onClick={() => setMobileSidebarOpen(false)} className="mobile-sidebar-close"><X className="h-5 w-5" /></button>
+      <Sidebar
         mode={mode}
         section={section}
         selectedAgentId={selectedAgentId}
@@ -284,12 +300,13 @@ export default function HomePage() {
         onSelectSection={(next) => { setSection(next); setMode("hub"); }}
         onSelectRoom={(roomId) => { setSelectedRoomId(roomId); setSection("workspace"); setMode("hub"); }}
         onCreateRoom={() => setRoomDrawerOpen(true)}
-      />}
+      />
+      </div>
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:h-screen">
         <header className="workspace-header relative z-30 px-4 pb-2 pt-4 sm:px-6 lg:px-8">
           <div className="header-search flex min-w-0 items-center gap-3">
-            <button type="button" onClick={() => setSidebarOpen((open) => !open)} aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"} aria-expanded={sidebarOpen} title={sidebarOpen ? "Hide sidebar" : "Show sidebar"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white bg-white/80 text-slate-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-700">
+            <button type="button" onClick={() => { if (window.matchMedia("(min-width: 1024px)").matches) setSidebarOpen((open) => !open); else setMobileSidebarOpen(true); }} aria-label="Toggle sidebar" title="Toggle sidebar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white bg-white/80 text-slate-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-700">
               {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
             </button>
             <div className="relative min-w-0 flex-1">
@@ -300,7 +317,7 @@ export default function HomePage() {
           </div>
           <HeaderLinks mode={mode} section={section} onSelectSection={(next) => { setSection(next); setMode("hub"); }} />
           <div className="header-status flex items-center gap-2 sm:gap-3">
-            <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold shadow-sm ${health?.status === "ok" ? "border-emerald-100 bg-emerald-50/90 text-emerald-700" : "border-rose-100 bg-rose-50 text-rose-700"}`}><span className={`h-2 w-2 rounded-full ${health?.status === "ok" ? "bg-emerald-500" : "bg-rose-500"}`} />{health?.status === "ok" ? "System Online" : "System Unavailable"}</div>
+            <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold shadow-sm ${health?.status === "ok" ? "border-emerald-100 bg-emerald-50/90 text-emerald-700" : "border-rose-100 bg-rose-50 text-rose-700"}`} title={health?.status === "ok" ? "System Online" : "System Unavailable"}><span className={`h-2 w-2 rounded-full ${health?.status === "ok" ? "bg-emerald-500" : "bg-rose-500"}`} /><span className="status-label">{health?.status === "ok" ? "System Online" : "System Unavailable"}</span></div>
             <button type="button" onClick={() => { setSection("intelligence"); setMode("hub"); }} title="Configure AI provider" className="flex h-9 w-9 items-center justify-center rounded-full border border-white bg-white/80 text-slate-600 shadow-sm transition hover:text-blue-700"><Sparkles className="h-4 w-4" /></button>
           </div>
         </header>
@@ -436,10 +453,11 @@ export default function HomePage() {
           selectedAgent && (
             <div className="flex min-h-0 flex-1 flex-col bg-white/80">
               <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
-              <section className="flex min-w-0 flex-1 flex-col">
+              <section className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-8">
                   <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-700/20"><Bot className="h-4 w-4" /></div><div><div className="text-sm font-bold text-slate-900">{selectedAgent.agent_name}</div><div className="text-[11px] text-slate-500">Specialist workspace <span className="px-1 text-slate-300">·</span> {health?.llm_available ? `${health.llm_provider_configured} configured` : "AI provider not configured"}</div></div></div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setMobileProfileOpen(true)} className="profile-toggle rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Profile</button>
                     <select aria-label="Conversation history" value={conversationId || ""} onChange={(event) => event.target.value ? void handleLoadConversation(event.target.value) : handleNewChat()} className="max-w-44 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-600 outline-none focus:border-blue-400">
                       <option value="">New conversation</option>
                       {conversationList.map((item) => <option key={item.conversation_id} value={item.conversation_id}>{item.title}</option>)}
@@ -523,7 +541,9 @@ export default function HomePage() {
                 <div className="-mt-3 mb-3 text-center text-[10px] text-slate-400">Enter to send · Shift + Enter for a new line</div>
               </section>
 
-              <aside className="w-full shrink-0 border-t border-slate-200 bg-slate-50 p-4 sm:p-5 xl:w-[340px] xl:border-l xl:border-t-0">
+              {mobileProfileOpen && <button type="button" aria-label="Close profile" onClick={() => setMobileProfileOpen(false)} className="profile-backdrop" />}
+              <aside className={`agent-profile-panel w-full shrink-0 border-t border-slate-200 bg-slate-50 p-4 sm:p-5 xl:w-[340px] xl:border-l xl:border-t-0 ${mobileProfileOpen ? "profile-open" : ""}`}>
+                <button type="button" aria-label="Close profile" onClick={() => setMobileProfileOpen(false)} className="profile-close"><X className="h-5 w-5" /></button>
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-700/15"><Bot className="h-8 w-8" /></div>
                 <div className="mt-3 text-center"><h2 className="text-lg font-bold tracking-tight text-slate-950">{selectedAgent.agent_name}</h2><p className="mt-0.5 text-xs text-slate-500">{selectedAgent.supported_task_types[0]?.replace(/_/g, " ") || "AI specialist"} · @{selectedAgent.agent_id}</p></div>
 
