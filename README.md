@@ -142,7 +142,7 @@ Create two Vercel projects from this repository.
 
 1. Set the backend project Root Directory to `backend` and select the FastAPI preset. Set `LLM_PROVIDER`, `LLM_MODEL`, and the matching provider key in its Vercel environment variables. For OpenRouter, use `openrouter`, `openrouter/free`, and `OPENROUTER_API_KEY`.
 2. Deploy the backend and open `/api/chief-of-staff/health` on its deployment URL. The response should contain `status: "ok"`.
-3. Create the frontend project with Root Directory `frontend` and the Next.js preset. Set `BACKEND_URL` to `https://chatbotproject-backend.vercel.app` in the frontend project's environment variables. Deploy it. The frontend forwards `/api/*` requests to that address.
+3. Create the frontend project with Root Directory `frontend` and the Next.js preset. Set `BACKEND_URL` to `https://chatbot-project1-tmrv.onrender.com` in the frontend project's environment variables. Deploy it. The frontend forwards `/api/*` requests to that address.
 4. Open the frontend URL and check `/api/chief-of-staff/health` on the frontend domain. Redeploy the frontend after changing `BACKEND_URL`, since rewrites are generated during the build.
 
 Vercel deployments default to the supplied backend URL when `BACKEND_URL` is unset. Local development defaults to `http://127.0.0.1:8000`.
