@@ -7,7 +7,6 @@ import {
   Briefcase,
   CheckCircle2,
   Copy,
-  Brain,
   Globe2,
   LoaderCircle,
   PanelLeftClose,
@@ -27,7 +26,6 @@ import { ExecutionView } from "@/components/ExecutionView";
 import { HistoryView } from "@/components/HistoryView";
 import { IntegrationCenterView } from "@/components/IntegrationCenterView";
 import { IntelligenceCenterView } from "@/components/IntelligenceCenterView";
-import { MemoryView } from "@/components/MemoryView";
 import { OperationsCenterView } from "@/components/OperationsCenterView";
 import { RoomDrawer } from "@/components/RoomDrawer";
 import { HeaderLinks, Sidebar, WorkspaceNav } from "@/components/Sidebar";
@@ -39,7 +37,7 @@ import type { NavSection, WorkspaceRoom } from "@/types/planning";
 
 const SECTION_TITLES: Record<NavSection, string> = {
   dashboard: "Workspace overview", workspace: "Plan a task", workflow: "Workflow graph",
-  approval: "Review & approvals", execution: "Execution center", memory: "Memory & knowledge",
+  approval: "Review & approvals", execution: "Execution center",
   integrations: "Integrations", intelligence: "AI intelligence", operations: "Operations",
   agents: "Workforce agents", history: "Plan history",
 };
@@ -58,10 +56,7 @@ export default function HomePage() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversationList, setConversationList] = useState<Array<{ conversation_id: string; title: string; updated_at: string }>>([]);
   const [chatNotice, setChatNotice] = useState<string | null>(null);
-  const [agentPanelTab, setAgentPanelTab] = useState<"details" | "memory" | "browser">("details");
-  const [agentMemory, setAgentMemory] = useState<Array<{ title: string; content: string; category: string; score: number }>>([]);
-  const [memoryLoading, setMemoryLoading] = useState(false);
-  const [memoryError, setMemoryError] = useState<string | null>(null);
+  const [agentPanelTab, setAgentPanelTab] = useState<"details" | "browser">("details");
   const [globalSearch, setGlobalSearch] = useState("");
   const [rooms, setRooms] = useState<WorkspaceRoom[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
@@ -155,8 +150,6 @@ export default function HomePage() {
     setChatPending(false);
     setChatNotice(null);
     setAgentPanelTab("details");
-    setAgentMemory([]);
-    setMemoryError(null);
     try {
       const conversations = await chiefOfStaffApi.listChatConversations(agentId);
       setConversationList(conversations);
@@ -194,33 +187,6 @@ export default function HomePage() {
     setChatInput("");
     setChatPending(false);
     setChatNotice(null);
-  }
-
-  async function handleAgentPanelTab(tab: "details" | "memory" | "browser") {
-    setAgentPanelTab(tab);
-    if (tab !== "memory" || !selectedAgent) return;
-    setMemoryLoading(true);
-    setMemoryError(null);
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/memory/search`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: selectedAgent.agent_name, caller_agent_id: selectedAgent.agent_id, limit: 5 }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.detail || `Memory search failed (${response.status}).`);
-      setAgentMemory(body.map((hit: { memory: { title: string; content: string; category: string }; score: number }) => ({
-        title: hit.memory.title,
-        content: hit.memory.content,
-        category: hit.memory.category,
-        score: hit.score,
-      })));
-    } catch (err) {
-      setMemoryError(err instanceof Error ? err.message : "Could not load agent memory.");
-      setAgentMemory([]);
-    } finally {
-      setMemoryLoading(false);
-    }
   }
 
   async function handleOpenPlan(planId: string) {
@@ -304,7 +270,7 @@ export default function HomePage() {
       </div>
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:h-screen">
-        <header className="workspace-header relative z-30 px-4 pb-2 pt-4 sm:px-6 lg:px-8">
+        {mode === "hub" && <header className="workspace-header relative z-30 px-4 pb-2 pt-4 sm:px-6 lg:px-8">
           <div className="header-search flex min-w-0 items-center gap-3">
             <button type="button" onClick={() => { if (window.matchMedia("(min-width: 1024px)").matches) setSidebarOpen((open) => !open); else setMobileSidebarOpen(true); }} aria-label="Toggle sidebar" title="Toggle sidebar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white bg-white/80 text-slate-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-700">
               {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
@@ -320,7 +286,7 @@ export default function HomePage() {
             <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold shadow-sm ${health?.status === "ok" ? "border-emerald-100 bg-emerald-50/90 text-emerald-700" : "border-rose-100 bg-rose-50 text-rose-700"}`} title={health?.status === "ok" ? "System Online" : "System Unavailable"}><span className={`h-2 w-2 rounded-full ${health?.status === "ok" ? "bg-emerald-500" : "bg-rose-500"}`} /><span className="status-label">{health?.status === "ok" ? "System Online" : "System Unavailable"}</span></div>
             <button type="button" onClick={() => { setSection("intelligence"); setMode("hub"); }} title="Configure AI provider" className="flex h-9 w-9 items-center justify-center rounded-full border border-white bg-white/80 text-slate-600 shadow-sm transition hover:text-blue-700"><Sparkles className="h-4 w-4" /></button>
           </div>
-        </header>
+        </header>}
         <WorkspaceNav mode={mode} section={section} onSelectSection={(next) => { setSection(next); setMode("hub"); }} onSelectChat={() => { const id = selectedAgentId || agents[0]?.agent_id; if (id) void handleSelectAgent(id); }} />
         {mode === "hub" ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -349,13 +315,15 @@ export default function HomePage() {
 
             <div className="mx-auto grid w-full max-w-[1700px] grid-cols-1 gap-5 p-3 sm:p-5 lg:p-7 2xl:grid-cols-[minmax(0,1fr)_310px]">
             <div className="min-w-0 space-y-5">
-              <section className="relative isolate overflow-hidden rounded-3xl border border-white/80 bg-[linear-gradient(110deg,#e3eaff_0%,#edf1ff_50%,#b7d2ff_100%)] px-6 py-6 shadow-[0_14px_36px_rgba(52,92,184,0.12)] sm:px-8 sm:py-7">
-                <div className="absolute -right-10 -top-20 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl" />
-                <div className="flex flex-wrap items-center justify-between gap-5">
-                  <div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-700">OpenCrewBot · AI Workforce</div><h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Welcome back to your workspace</h2><p className="mt-2 max-w-xl text-sm text-slate-700">Your AI workforce is ready to plan, execute, and improve work with clear human review.</p></div>
-                  <button type="button" onClick={() => { if (profileAgent) void handleSelectAgent(profileAgent.agent_id); else setSection("workspace"); }} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5"><Sparkles className="h-4 w-4" />{profileAgent ? `Chat with ${profileAgent.agent_name}` : "Build · Execute · Improve"}</button>
-                </div>
-              </section>
+              {section === "dashboard" && (
+                <section className="relative isolate overflow-hidden rounded-3xl border border-white/80 bg-[linear-gradient(110deg,#e3eaff_0%,#edf1ff_50%,#b7d2ff_100%)] px-6 py-6 shadow-[0_14px_36px_rgba(52,92,184,0.12)] sm:px-8 sm:py-7">
+                  <div className="absolute -right-10 -top-20 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl" />
+                  <div className="flex flex-wrap items-center justify-between gap-5">
+                    <div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-700">OpenCrewBot · AI Workforce</div><h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Welcome back to your workspace</h2><p className="mt-2 max-w-xl text-sm text-slate-700">Your AI workforce is ready to plan, execute, and improve work with clear human review.</p></div>
+                    <button type="button" onClick={() => { if (profileAgent) void handleSelectAgent(profileAgent.agent_id); else setSection("workspace"); }} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5"><Sparkles className="h-4 w-4" />{profileAgent ? `Chat with ${profileAgent.agent_name}` : "Build · Execute · Improve"}</button>
+                  </div>
+                </section>
+              )}
               {error && (
                 <div className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
                   <div className="flex items-start gap-2.5">
@@ -418,7 +386,6 @@ export default function HomePage() {
                   {section === "execution" && (
                     <ExecutionView plans={plans} onGoToApprovals={() => setSection("approval")} />
                   )}
-                  {section === "memory" && <MemoryView />}
                   {section === "integrations" && <IntegrationCenterView />}
                   {section === "intelligence" && <IntelligenceCenterView />}
                   {section === "operations" && <OperationsCenterView />}
@@ -455,7 +422,7 @@ export default function HomePage() {
               <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
               <section className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-8">
-                  <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-700/20"><Bot className="h-4 w-4" /></div><div><div className="text-sm font-bold text-slate-900">{selectedAgent.agent_name}</div><div className="text-[11px] text-slate-500">Specialist workspace <span className="px-1 text-slate-300">·</span> {health?.llm_available ? `${health.llm_provider_configured} configured` : "AI provider not configured"}</div></div></div>
+                  <div className="flex items-center gap-3"><button type="button" aria-label="Toggle sidebar" title="Toggle sidebar" onClick={() => { if (window.matchMedia("(min-width: 1024px)").matches) setSidebarOpen((open) => !open); else setMobileSidebarOpen(true); }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-blue-50"><PanelLeftOpen className="h-4 w-4" /></button><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-700/20"><Bot className="h-4 w-4" /></div><div><div className="text-sm font-bold text-slate-900">{selectedAgent.agent_name}</div><div className="text-[11px] text-slate-500">Specialist workspace <span className="px-1 text-slate-300">·</span> {health?.llm_available ? `${health.llm_provider_configured} configured` : "AI provider not configured"}</div></div></div>
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <button type="button" onClick={() => setMobileProfileOpen(true)} className="profile-toggle rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Profile</button>
                     <select aria-label="Conversation history" value={conversationId || ""} onChange={(event) => event.target.value ? void handleLoadConversation(event.target.value) : handleNewChat()} className="max-w-44 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-600 outline-none focus:border-blue-400">
@@ -547,8 +514,8 @@ export default function HomePage() {
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-700/15"><Bot className="h-8 w-8" /></div>
                 <div className="mt-3 text-center"><h2 className="text-lg font-bold tracking-tight text-slate-950">{selectedAgent.agent_name}</h2><p className="mt-0.5 text-xs text-slate-500">{selectedAgent.supported_task_types[0]?.replace(/_/g, " ") || "AI specialist"} · @{selectedAgent.agent_id}</p></div>
 
-                <div className="mt-5 grid grid-cols-3 rounded-xl bg-slate-200/70 p-1" role="tablist" aria-label="Agent profile sections">
-                  {(["details", "memory", "browser"] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={agentPanelTab === tab} onClick={() => { void handleAgentPanelTab(tab); }} className={`rounded-lg px-2 py-2 text-xs font-semibold capitalize transition ${agentPanelTab === tab ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>{tab}</button>)}
+                <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-200/70 p-1" role="tablist" aria-label="Agent profile sections">
+                  {(["details", "browser"] as const).map((tab) => <button key={tab} type="button" role="tab" aria-selected={agentPanelTab === tab} onClick={() => { setAgentPanelTab(tab); }} className={`rounded-lg px-2 py-2 text-xs font-semibold capitalize transition ${agentPanelTab === tab ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>{tab}</button>)}
                 </div>
 
                 <div className="mt-4 space-y-3 text-xs">
@@ -560,7 +527,6 @@ export default function HomePage() {
                     <button type="button" onClick={() => { setSection("integrations"); setMode("hub"); }} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-left text-xs font-semibold text-slate-700 hover:border-blue-200 hover:text-blue-700">Connections <span className="mt-1 block font-normal text-slate-500">Manage connected services and action permissions →</span></button>
                   </>}
 
-                  {agentPanelTab === "memory" && <section className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center gap-2 font-semibold text-slate-900"><Brain className="h-4 w-4 text-blue-600" /> Agent memory</div><p className="mt-1 text-[11px] text-slate-500">Search the memory store using this agent’s visibility scope.</p>{memoryLoading ? <div className="mt-4 text-slate-500">Searching memory…</div> : memoryError ? <div className="mt-4 rounded-lg bg-rose-50 p-3 text-rose-700">{memoryError}</div> : agentMemory.length ? <div className="mt-3 space-y-2">{agentMemory.map((item, i) => <article key={`${item.title}-${i}`} className="rounded-xl bg-slate-50 p-3"><div className="font-semibold text-slate-800">{item.title}</div><div className="mt-1 line-clamp-4 text-[11px] leading-4 text-slate-600">{item.content}</div><div className="mt-2 text-[10px] text-slate-400">{item.category} · relevance {Math.round(item.score * 100)}%</div></article>)}</div> : <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-4 text-center text-slate-500">No matching memory records were returned.</div>}<button type="button" onClick={() => { setSection("memory"); setMode("hub"); }} className="mt-3 inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900">Open Memory Center <ArrowUp className="h-3 w-3 rotate-45" /></button></section>}
 
                   {agentPanelTab === "browser" && <section className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center gap-2 font-semibold text-slate-900"><Globe2 className="h-4 w-4 text-blue-600" /> Browser & web search</div><div className="mt-3 rounded-xl bg-amber-50 p-3"><div className="font-semibold text-amber-900">Live search is not configured</div><p className="mt-1 leading-5 text-amber-800">This chat does not browse the web. It will not present current claims or source links as verified.</p></div><p className="mt-3 leading-5 text-slate-500">The execution engine has a search tool boundary, but it currently returns no live sources until a search provider is added.</p><button type="button" onClick={() => { setSection("integrations"); setMode("hub"); }} className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Review integrations</button></section>}
                 </div>

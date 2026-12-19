@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Activity, Archive, Bot, Brain, CheckCheck,
+  Activity, Archive, Bot, CheckCheck,
   GitBranch, History, LayoutDashboard, ListTodo, Plug, Shield,
   Sparkles, Users, Plus, MessageSquareText, Settings2,
 } from "lucide-react";
@@ -34,7 +34,6 @@ const AGENT_COLORS = ["bg-blue-600", "bg-emerald-600", "bg-orange-500", "bg-viol
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "workspace", label: "Chief of Staff & Tasks", icon: Sparkles },
   { id: "agents", label: "Team Builder", icon: Users },
-  { id: "memory", label: "Memory", icon: Brain },
   { id: "approval", label: "Approvals", icon: CheckCheck },
   { id: "integrations", label: "Tools & Visuals", icon: Plug },
   { id: "execution", label: "Execution", icon: ListTodo },
@@ -43,7 +42,6 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: typeof LayoutDashboard }
 
 export function HeaderLinks({ mode, section, onSelectSection }: Pick<WorkspaceNavProps, "mode" | "section" | "onSelectSection">) {
   const links = [
-    { id: "dashboard" as const, label: "Overview", icon: LayoutDashboard },
     { id: "operations" as const, label: "Operations", icon: Archive },
     { id: "workflow" as const, label: "Workflow", icon: GitBranch },
   ];
@@ -61,6 +59,7 @@ export function WorkspaceNav({ mode, section, onSelectSection, onSelectChat }: W
   return (
     <div className="workspace-nav mx-3 mt-2 min-w-0 rounded-2xl border border-white/80 bg-white/75 px-2 shadow-sm sm:mx-5 lg:mx-6">
       <nav className="flex min-w-0 items-center gap-1 overflow-x-auto py-2" aria-label="Workspace navigation">
+        <button type="button" onClick={() => onSelectSection("dashboard")} aria-current={mode === "hub" && section === "dashboard" ? "page" : undefined} className={`nav-link ${mode === "hub" && section === "dashboard" ? "nav-link-active" : ""}`}><LayoutDashboard className="h-4 w-4 shrink-0" />Overview</button>
         {onSelectChat && <button type="button" onClick={onSelectChat} aria-current={mode === "agent" ? "page" : undefined} className={`nav-link ${mode === "agent" ? "nav-link-active" : ""}`}><MessageSquareText className="h-4 w-4 shrink-0" />Chat &amp; Bots</button>}
         {NAV_ITEMS.slice(0, -2).map(({ id, label, icon: Icon }) => {
           const active = mode === "hub" && section === id;

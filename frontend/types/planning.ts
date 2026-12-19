@@ -1,6 +1,6 @@
 export type Priority = "low" | "medium" | "high" | "urgent";
 export type AgentAvailability = "active" | "inactive" | "busy";
-export type NavSection = "dashboard" | "workspace" | "workflow" | "approval" | "execution" | "memory" | "integrations" | "intelligence" | "operations" | "agents" | "history";
+export type NavSection = "dashboard" | "workspace" | "workflow" | "approval" | "execution" | "integrations" | "intelligence" | "operations" | "agents" | "history";
 
 export interface AgentDefinition {
   agent_id: string;
