@@ -39,10 +39,23 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: typeof LayoutDashboard }
   { id: "integrations", label: "Tools & Visuals", icon: Plug },
   { id: "execution", label: "Execution", icon: ListTodo },
   { id: "intelligence", label: "Models & Providers", icon: Activity },
-  { id: "dashboard", label: "Overview", icon: LayoutDashboard },
-  { id: "operations", label: "Operations", icon: Archive },
-  { id: "workflow", label: "Workflow", icon: GitBranch },
 ];
+
+export function HeaderLinks({ mode, section, onSelectSection }: Pick<WorkspaceNavProps, "mode" | "section" | "onSelectSection">) {
+  const links = [
+    { id: "dashboard" as const, label: "Overview", icon: LayoutDashboard },
+    { id: "operations" as const, label: "Operations", icon: Archive },
+    { id: "workflow" as const, label: "Workflow", icon: GitBranch },
+  ];
+  return (
+    <nav className="header-links" aria-label="Quick workspace navigation">
+      {links.map(({ id, label, icon: Icon }) => {
+        const active = mode === "hub" && section === id;
+        return <button key={id} type="button" onClick={() => onSelectSection(id)} aria-current={active ? "page" : undefined} className={`nav-link ${active ? "nav-link-active" : ""}`}><Icon className="h-4 w-4 shrink-0" />{label}</button>;
+      })}
+    </nav>
+  );
+}
 
 export function WorkspaceNav({ mode, section, onSelectSection, onSelectChat }: WorkspaceNavProps) {
   return (

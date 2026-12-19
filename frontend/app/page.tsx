@@ -30,7 +30,7 @@ import { IntelligenceCenterView } from "@/components/IntelligenceCenterView";
 import { MemoryView } from "@/components/MemoryView";
 import { OperationsCenterView } from "@/components/OperationsCenterView";
 import { RoomDrawer } from "@/components/RoomDrawer";
-import { Sidebar, WorkspaceNav } from "@/components/Sidebar";
+import { HeaderLinks, Sidebar, WorkspaceNav } from "@/components/Sidebar";
 import { WorkflowGraph } from "@/components/WorkflowGraph";
 import { WorkspaceView } from "@/components/WorkspaceView";
 import { ApiRequestError, chiefOfStaffApi, API_BASE_URL } from "@/services/api";
@@ -287,8 +287,8 @@ export default function HomePage() {
       />}
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:h-screen">
-        <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-3 sm:max-w-xl">
+        <header className="workspace-header relative z-30 px-4 pb-2 pt-4 sm:px-6 lg:px-8">
+          <div className="header-search flex min-w-0 items-center gap-3">
             <button type="button" onClick={() => setSidebarOpen((open) => !open)} aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"} aria-expanded={sidebarOpen} title={sidebarOpen ? "Hide sidebar" : "Show sidebar"} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white bg-white/80 text-slate-600 shadow-sm transition hover:bg-blue-50 hover:text-blue-700">
               {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
             </button>
@@ -298,7 +298,8 @@ export default function HomePage() {
             {searchResults.length > 0 && <div className="absolute left-0 right-0 top-[calc(100%+8px)] overflow-hidden rounded-2xl border border-blue-100 bg-white p-1.5 shadow-xl">{searchResults.map((item) => <button key={`${item.kind}-${item.label}`} type="button" onClick={() => { item.run(); setGlobalSearch(""); }} className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left hover:bg-blue-50"><span className="text-sm font-medium text-slate-800">{item.label}</span><span className="text-[10px] uppercase tracking-wide text-slate-400">{item.kind}</span></button>)}</div>}
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
+          <HeaderLinks mode={mode} section={section} onSelectSection={(next) => { setSection(next); setMode("hub"); }} />
+          <div className="header-status flex items-center gap-2 sm:gap-3">
             <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold shadow-sm ${health?.status === "ok" ? "border-emerald-100 bg-emerald-50/90 text-emerald-700" : "border-rose-100 bg-rose-50 text-rose-700"}`}><span className={`h-2 w-2 rounded-full ${health?.status === "ok" ? "bg-emerald-500" : "bg-rose-500"}`} />{health?.status === "ok" ? "System Online" : "System Unavailable"}</div>
             <button type="button" onClick={() => { setSection("intelligence"); setMode("hub"); }} title="Configure AI provider" className="flex h-9 w-9 items-center justify-center rounded-full border border-white bg-white/80 text-slate-600 shadow-sm transition hover:text-blue-700"><Sparkles className="h-4 w-4" /></button>
           </div>
