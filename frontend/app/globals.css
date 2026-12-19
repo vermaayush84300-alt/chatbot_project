@@ -98,8 +98,10 @@ body {
 .workspace-nav nav::-webkit-scrollbar-thumb { border-radius: 999px; background: #a5b4fc; }
 
 .workspace-nav nav { flex-wrap: wrap; overflow-x: visible; }
+.nav-pair { display: inline-flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
 @media (max-width: 640px) {
   .workspace-nav .nav-link { padding: 0.45rem 0.55rem; font-size: 0.85rem; }
+  .nav-pair { gap: 0.1rem; max-width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

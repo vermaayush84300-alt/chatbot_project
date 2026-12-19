@@ -62,10 +62,16 @@ export function WorkspaceNav({ mode, section, onSelectSection, onSelectChat }: W
     <div className="workspace-nav mx-3 mt-2 min-w-0 rounded-2xl border border-white/80 bg-white/75 px-2 shadow-sm sm:mx-5 lg:mx-6">
       <nav className="flex min-w-0 items-center gap-1 overflow-x-auto py-2" aria-label="Workspace navigation">
         {onSelectChat && <button type="button" onClick={onSelectChat} aria-current={mode === "agent" ? "page" : undefined} className={`nav-link ${mode === "agent" ? "nav-link-active" : ""}`}><MessageSquareText className="h-4 w-4 shrink-0" />Chat &amp; Bots</button>}
-        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+        {NAV_ITEMS.slice(0, -2).map(({ id, label, icon: Icon }) => {
           const active = mode === "hub" && section === id;
           return <button key={id} type="button" onClick={() => onSelectSection(id)} aria-current={active ? "page" : undefined} className={`nav-link ${active ? "nav-link-active" : ""}`}><Icon className="h-4 w-4 shrink-0" />{label}</button>;
         })}
+        <div className="nav-pair">
+          {NAV_ITEMS.slice(-2).map(({ id, label, icon: Icon }) => {
+            const active = mode === "hub" && section === id;
+            return <button key={id} type="button" onClick={() => onSelectSection(id)} aria-current={active ? "page" : undefined} className={`nav-link ${active ? "nav-link-active" : ""}`}><Icon className="h-4 w-4 shrink-0" />{label}</button>;
+          })}
+        </div>
       </nav>
     </div>
   );
