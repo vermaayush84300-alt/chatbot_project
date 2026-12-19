@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import {
   Activity, Archive, Bot, Brain, CheckCheck,
-  ChevronDown, GitBranch, History, LayoutDashboard, ListTodo, Plug, Shield,
+  GitBranch, History, LayoutDashboard, ListTodo, Plug, Shield,
   Sparkles, Users, Plus, MessageSquareText, Settings2, DoorOpen,
 } from "lucide-react";
 import type { AgentDefinition, HealthStatus, NavSection, WorkspaceRoom } from "@/types/planning";
@@ -46,36 +45,15 @@ const NAV_ITEMS: { id: NavSection; label: string; icon: typeof LayoutDashboard }
 ];
 
 export function WorkspaceNav({ mode, section, onSelectSection, onSelectChat }: WorkspaceNavProps) {
-  const [moreOpen, setMoreOpen] = useState(false);
-  const primaryIds: NavSection[] = ["workspace", "agents", "memory", "approval", "integrations", "execution", "intelligence"];
-  const primaryItems = NAV_ITEMS.filter(({ id }) => primaryIds.includes(id));
-  const moreItems = NAV_ITEMS.filter(({ id }) => !primaryIds.includes(id));
-  const mobileValue = mode === "hub" ? section : "";
   return (
-    <div className="workspace-nav mx-3 mt-2 min-w-0 rounded-2xl border border-white/80 bg-white/75 px-2 shadow-[0_8px_24px_rgba(37,79,171,0.08)] backdrop-blur-xl sm:mx-5 lg:mx-6">
-      <div className="flex min-w-0 items-center gap-2 py-1.5 md:hidden">
-        {onSelectChat && <button type="button" onClick={onSelectChat} aria-current={mode === "agent" ? "page" : undefined} aria-label="Chat and bots" className={`flex h-10 w-11 shrink-0 items-center justify-center rounded-xl transition ${mode === "agent" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-blue-50"}`}><MessageSquareText className="h-4 w-4" /></button>}
-        <select aria-label="Workspace section" value={mobileValue} onChange={(event) => { if (event.target.value) onSelectSection(event.target.value as NavSection); }} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none focus:border-blue-300">
-          <option value="" disabled>Workspace section</option>
-          {NAV_ITEMS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-          <option value="history">History</option>
-        </select>
-      </div>
-      <div className="hidden min-w-0 items-center gap-1 md:flex">
-      <nav className="min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto py-1.5 md:flex" aria-label="Workspace navigation">
-        {onSelectChat && <button type="button" onClick={onSelectChat} aria-current={mode === "agent" ? "page" : undefined} className={`group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition ${mode === "agent" ? "bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-100" : "text-slate-600 hover:bg-blue-50 hover:text-blue-700"}`}><MessageSquareText className={`h-4 w-4 ${mode === "agent" ? "text-blue-600" : "text-slate-400 group-hover:text-blue-600"}`} />Chat &amp; Bots</button>}
-        {primaryItems.map(({ id, label, icon: Icon }) => {
+    <div className="workspace-nav mx-3 mt-2 min-w-0 rounded-2xl border border-white/80 bg-white/75 px-2 shadow-sm sm:mx-5 lg:mx-6">
+      <nav className="flex min-w-0 items-center gap-1 overflow-x-auto py-2" aria-label="Workspace navigation">
+        {onSelectChat && <button type="button" onClick={onSelectChat} aria-current={mode === "agent" ? "page" : undefined} className={`nav-link ${mode === "agent" ? "nav-link-active" : ""}`}><MessageSquareText className="h-4 w-4 shrink-0" />Chat &amp; Bots</button>}
+        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const active = mode === "hub" && section === id;
-          return <button key={id} type="button" onClick={() => onSelectSection(id)} aria-current={active ? "page" : undefined} className={`group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${active ? "bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-100" : "text-slate-600 hover:bg-blue-50/70 hover:text-blue-800"}`}>
-            <Icon className={`h-4 w-4 ${active ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600"}`} />{label}
-          </button>;
+          return <button key={id} type="button" onClick={() => onSelectSection(id)} aria-current={active ? "page" : undefined} className={`nav-link ${active ? "nav-link-active" : ""}`}><Icon className="h-4 w-4 shrink-0" />{label}</button>;
         })}
       </nav>
-        <div className="relative shrink-0">
-          <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)} className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold transition ${moreItems.some(({ id }) => mode === "hub" && section === id) ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-blue-50"}`}>More <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} /></button>
-          {moreOpen && <div className="absolute right-0 top-full z-40 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">{moreItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => { onSelectSection(id); setMoreOpen(false); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold ${section === id && mode === "hub" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}><Icon className="h-4 w-4" />{label}{id === "approval" && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-amber-400" />}</button>)}</div>}
-        </div>
-      </div>
     </div>
   );
 }

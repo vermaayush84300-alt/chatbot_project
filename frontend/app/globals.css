@@ -7,12 +7,21 @@ body {
   height: 100%;
   background-color: #f6f8fc;
   color: #0f172a;
-  font-size: 16px;
+  font-size: 17px;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
 }
 
 body { margin: 0; overflow-x: hidden; }
+body {
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.5;
+}
+
+/* Keep secondary labels legible across the workspace. */
+[class~="text-[10px]"] { font-size: 0.75rem; }
+[class~="text-[11px]"] { font-size: 0.8rem; }
+[class~="text-[13px]"] { font-size: 0.9rem; }
 
 ::selection { background: #dbeafe; color: #172554; }
 
@@ -29,17 +38,49 @@ body { margin: 0; overflow-x: hidden; }
 .sidebar-scroll { scrollbar-gutter: stable; }
 .chat-scroll { scroll-behavior: smooth; }
 
+.chat-markdown { overflow-wrap: anywhere; line-height: 1.65; }
+.chat-markdown > * + * { margin-top: 0.85rem; }
+.chat-markdown h1, .chat-markdown h2, .chat-markdown h3, .chat-markdown h4 {
+  color: #0f172a; font-weight: 700; line-height: 1.35;
+}
+.chat-markdown h1 { font-size: 1.35rem; }
+.chat-markdown h2 { font-size: 1.15rem; }
+.chat-markdown h3, .chat-markdown h4 { font-size: 1rem; }
+.chat-markdown strong { color: #0f172a; font-weight: 700; }
+.chat-markdown ul, .chat-markdown ol { padding-left: 1.5rem; }
+.chat-markdown ul { list-style: disc; }
+.chat-markdown ol { list-style: decimal; }
+.chat-markdown li + li { margin-top: 0.35rem; }
+.chat-markdown a { color: #1d4ed8; text-decoration: underline; text-underline-offset: 2px; }
+.chat-markdown blockquote { border-left: 3px solid #93c5fd; padding-left: 0.85rem; color: #475569; }
+.chat-markdown :not(pre) > code { background: #eff6ff; color: #1e40af; border-radius: 0.3rem; padding: 0.1rem 0.25rem; font-size: 0.9em; }
+.chat-markdown pre { background: #0f172a; color: #e2e8f0; border-radius: 0.75rem; padding: 1rem; overflow-x: auto; overflow-wrap: normal; }
+.chat-table-scroll { max-width: 100%; overflow-x: auto; }
+.chat-markdown table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.chat-markdown th, .chat-markdown td { border: 1px solid #dbe3ee; padding: 0.55rem 0.7rem; text-align: left; vertical-align: top; }
+.chat-markdown th { background: #eff6ff; color: #1e3a8a; font-weight: 600; }
+.chat-markdown tbody tr:nth-child(even) { background: #f8fafc; }
+
 @media (max-width: 1023px) {
   .agent-list { max-height: none; }
 }
 
+.nav-link {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.45rem;
+  white-space: nowrap; border-radius: 0.7rem; padding: 0.55rem 0.7rem;
+  font-size: 0.95rem; font-weight: 600; color: #475569;
+  transition: background-color 150ms, color 150ms;
+}
+.nav-link svg { color: #64748b; }
+.nav-link:hover, .nav-link-active { background: #e8f1ff; color: #1d4ed8; }
+.nav-link-active { box-shadow: inset 0 0 0 1px #c9dfff; }
+.nav-link-active svg { color: #2563eb; }
 .workspace-nav nav { scrollbar-width: thin; scrollbar-color: #a5b4fc transparent; }
 .workspace-nav nav::-webkit-scrollbar { height: 4px; }
 .workspace-nav nav::-webkit-scrollbar-thumb { border-radius: 999px; background: #a5b4fc; }
 
-@media (min-width: 1536px) {
-  .workspace-nav nav { scrollbar-width: none; }
-  .workspace-nav nav::-webkit-scrollbar { display: none; }
+@media (min-width: 1024px) {
+  .workspace-nav nav { flex-wrap: wrap; overflow-x: visible; }
 }
 
 @media (prefers-reduced-motion: reduce) {
