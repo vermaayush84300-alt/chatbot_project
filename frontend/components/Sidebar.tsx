@@ -3,7 +3,7 @@
 import {
   Activity, Archive, Bot, Brain, CheckCheck,
   GitBranch, History, LayoutDashboard, ListTodo, Plug, Shield,
-  Sparkles, Users, Plus, MessageSquareText, Settings2, DoorOpen,
+  Sparkles, Users, Plus, MessageSquareText, Settings2,
 } from "lucide-react";
 import type { AgentDefinition, HealthStatus, NavSection, WorkspaceRoom } from "@/types/planning";
 
@@ -77,7 +77,7 @@ export function WorkspaceNav({ mode, section, onSelectSection, onSelectChat }: W
   );
 }
 
-export function Sidebar({ mode, section, selectedAgentId, agents, rooms, selectedRoomId, health, onSelectHub, onSelectAgent, onNewChat, onSelectSection, onSelectRoom, onCreateRoom }: SidebarProps) {
+export function Sidebar({ mode, section, selectedAgentId, agents, health, onSelectHub, onSelectAgent, onNewChat, onSelectSection }: SidebarProps) {
   return (
     <aside className="app-sidebar flex max-h-[48dvh] w-full shrink-0 flex-col overflow-y-auto border-b border-blue-100/80 bg-white/80 lg:sticky lg:top-0 lg:h-screen lg:max-h-screen lg:w-[276px] lg:border-b-0 lg:border-r lg:border-blue-100/80">
       <div className="flex items-center justify-between px-5 pb-4 pt-5">
@@ -89,17 +89,6 @@ export function Sidebar({ mode, section, selectedAgentId, agents, rooms, selecte
       </div>
 
       <button type="button" onClick={onNewChat} className="mx-4 mb-5 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-600/25"><Plus className="h-4 w-4" />New Chat</button>
-
-      <div className="px-3 pb-3">
-        <div className="mb-2 flex items-center justify-between px-2 text-[11px] font-bold uppercase tracking-[0.13em] text-slate-500"><span>Workspaces</span><button type="button" onClick={onCreateRoom} aria-label="Create room" title="Create room" className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-blue-50 hover:text-blue-700"><Plus className="h-4 w-4" /></button></div>
-        <div className="rooms-list flex gap-2 overflow-x-auto px-1 pb-1 lg:block lg:space-y-1 lg:overflow-x-hidden lg:px-0">
-          {rooms.map((room) => <button key={room.room_id} type="button" onClick={() => onSelectRoom(room.room_id)} className={`flex w-[155px] shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left transition lg:w-full ${selectedRoomId === room.room_id ? "bg-blue-50 text-blue-900 ring-1 ring-blue-100" : "text-slate-700 hover:bg-slate-50"}`}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700"><DoorOpen className="h-4 w-4" /></span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold">{room.name}</span><span className="mt-0.5 block truncate text-[11px] text-slate-500">{room.member_agent_ids.length} {room.member_agent_ids.length === 1 ? "bot" : "bots"}</span></span>
-          </button>)}
-          {rooms.length === 0 && <div className="flex w-full items-center justify-between rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-[11px] text-slate-500"><span>No workspaces yet</span><button type="button" onClick={onCreateRoom} className="font-semibold text-blue-700 hover:text-blue-900">Create one</button></div>}
-        </div>
-      </div>
 
       <div className="px-3">
         <div className="mb-2 flex items-center justify-between px-2 text-[11px] font-bold uppercase tracking-[0.13em] text-slate-500"><span>Agents</span><span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-700">{agents.length}</span></div>
