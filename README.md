@@ -136,6 +136,19 @@ npm test
 
 ---
 
+## Deploy frontend and backend on Vercel
+
+Create two Vercel projects from this repository.
+
+1. Set the backend project Root Directory to `backend` and select the FastAPI preset. Set `LLM_PROVIDER`, `LLM_MODEL`, and the matching provider key in its Vercel environment variables. For OpenRouter, use `openrouter`, `openrouter/free`, and `OPENROUTER_API_KEY`.
+2. Deploy the backend and open `/api/chief-of-staff/health` on its deployment URL. The response should contain `status: "ok"`.
+3. Create the frontend project with Root Directory `frontend` and the Next.js preset. Set `BACKEND_URL` to `https://chatbotproject-backend.vercel.app` in the frontend project's environment variables. Deploy it. The frontend forwards `/api/*` requests to that address.
+4. Open the frontend URL and check `/api/chief-of-staff/health` on the frontend domain. Redeploy the frontend after changing `BACKEND_URL`, since rewrites are generated during the build.
+
+Vercel deployments default to the supplied backend URL when `BACKEND_URL` is unset. Local development defaults to `http://127.0.0.1:8000`.
+
+For persistent conversations and plans, set `DATABASE_URL` on the backend to a managed PostgreSQL connection string. The default SQLite database on Vercel uses temporary storage and may be lost between function instances. Existing local SQLite data is not migrated automatically. File artifacts and backups also need durable storage for production use.
+
 ## Linux / macOS Commands
 ```bash
 # Backend

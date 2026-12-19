@@ -6,7 +6,10 @@ const nextConfig = {
     proxyTimeout: 150000,
   },
   async rewrites() {
-    const backendUrl = (process.env.BACKEND_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+    const defaultBackend = process.env.VERCEL
+      ? "https://chatbotproject-backend.vercel.app"
+      : "http://127.0.0.1:8000";
+    const backendUrl = (process.env.BACKEND_URL || defaultBackend).replace(/\/$/, "");
     return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
   },
 };

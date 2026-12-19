@@ -9,8 +9,8 @@ import type {
   TaskNode,
 } from "@/types/planning";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "";
+// All browser requests use the same origin. Next.js forwards /api to the backend.
+export const API_BASE_URL = "";
 
 export class ApiRequestError extends Error {
   category?: string;
