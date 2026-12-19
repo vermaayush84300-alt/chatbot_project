@@ -71,24 +71,45 @@ if (-not (Test-Path (Join-Path $FrontendDir "node_modules"))) {
     Pop-Location
 }
 
-Write-Host "Starting OpenCrewBot 2.0 Backend (FastAPI on http://127.0.0.1:8000)..." -ForegroundColor Cyan
-Start-Process powershell -ArgumentList @(
-    "-NoExit",
-    "-Command",
-    "Set-Location '$BackendDir'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
-)
+function Get-OpenCrewHealth([string]$HealthUrl, [int]$TimeoutSeconds = 3) {
+    try {
+        $response = Invoke-RestMethod -Uri $HealthUrl -TimeoutSec $TimeoutSeconds
+        return ($response.status -eq 'ok' -and $null -ne $response.agent_count)
+    } catch {
+        return $false
+    }
+}
 
-Start-Sleep -Seconds 2
+if (Get-OpenCrewHealth 'http://127.0.0.1:8000/api/chief-of-staff/health') {
+    Write-Host 'OpenCrewBot backend is already running.' -ForegroundColor Green
+} else {
+    Write-Host 'Starting OpenCrewBot backend...' -ForegroundColor Cyan
+    Start-Process powershell -ArgumentList @(
+        '-NoExit', '-Command',
+        "Set-Location '$BackendDir'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+    )
+    $BackendReady = $false
+    for ($Attempt = 0; $Attempt -lt 20; $Attempt++) {
+        Start-Sleep -Seconds 1
+        if (Get-OpenCrewHealth 'http://127.0.0.1:8000/api/chief-of-staff/health') { $BackendReady = $true; break }
+    }
+    if (-not $BackendReady) {
+        Write-Error 'Backend did not become ready. Read the backend PowerShell window for the startup error.'
+    }
+}
 
-Write-Host "Starting OpenCrewBot 2.0 Frontend (Next.js on http://localhost:3000)..." -ForegroundColor Green
-Start-Process powershell -ArgumentList @(
-    "-NoExit",
-    "-Command",
-    "Set-Location '$FrontendDir'; npm run dev"
-)
+if (Get-OpenCrewHealth 'http://localhost:3000/api/chief-of-staff/health' 15) {
+    Write-Host 'OpenCrewBot frontend is already connected.' -ForegroundColor Green
+} else {
+    Write-Host 'Starting OpenCrewBot frontend...' -ForegroundColor Cyan
+    Start-Process powershell -ArgumentList @(
+        '-NoExit', '-Command',
+        "Set-Location '$FrontendDir'; npm run dev -- --port 3000"
+    )
+}
 
-Write-Host ""
-Write-Host "OpenCrewBot 2.0 is starting in two terminal windows:" -ForegroundColor White
+Write-Host ''
+Write-Host 'OpenCrewBot 2.0:' -ForegroundColor White
 if ($ConfiguredProvider -in @("openai", "gemini", "anthropic", "groq", "openrouter")) {
     $KeyState = if ($ProviderKeyPresent) { "key found; run live test" } else { "API key missing in backend/.env" }
     Write-Host "  AI Provider:              $ConfiguredProvider ($KeyState)" -ForegroundColor $(if ($ProviderKeyPresent) { "Green" } else { "Yellow" })

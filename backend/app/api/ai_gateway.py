@@ -11,6 +11,7 @@ PROVIDERS: dict[str, dict[str, str]] = {
     "openai": {"label": "OpenAI", "credential": "OPENAI_API_KEY"},
     "anthropic": {"label": "Anthropic Claude", "credential": "ANTHROPIC_API_KEY"},
     "gemini": {"label": "Google Gemini", "credential": "GEMINI_API_KEY"},
+    "gemini_enterprise": {"label": "Google Gemini (Cloud ADC)", "credential": "Google Cloud ADC"},
     "groq": {"label": "Groq", "credential": "GROQ_API_KEY"},
     "openrouter": {"label": "OpenRouter", "credential": "OPENROUTER_API_KEY"},
     "ollama": {"label": "Ollama", "credential": "Local endpoint"},
@@ -19,7 +20,7 @@ PROVIDERS: dict[str, dict[str, str]] = {
 
 
 class ProviderTestRequest(BaseModel):
-    provider: Literal["openai", "anthropic", "gemini", "groq", "openrouter", "ollama", "openai_compatible"]
+    provider: Literal["openai", "anthropic", "gemini", "gemini_enterprise", "groq", "openrouter", "ollama", "openai_compatible"]
     model: str | None = Field(default=None, min_length=1, max_length=160)
 
 

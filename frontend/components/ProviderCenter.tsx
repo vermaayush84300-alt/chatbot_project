@@ -10,6 +10,7 @@ type TestResult = { provider: string; model: string; status: string; validated: 
 const DEFAULT_MODELS: Record<string, string> = {
   openai: "gpt-4o-mini",
   gemini: "gemini-3.8-flash",
+  gemini_enterprise: "gemini-4-hydrogen",
   anthropic: "claude-3-5-haiku-latest",
   groq: "llama-3.3-70b-versatile",
   openrouter: "openrouter/free",
@@ -24,14 +25,16 @@ export function ProviderCenter() {
   const [result, setResult] = useState<TestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (initializeSelection = true) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/ai/providers`, { cache: "no-store" });
       if (!response.ok) throw new Error(`Provider registry request failed (${response.status}).`);
       const data = (await response.json()) as Registry;
       setRegistry(data);
-      setSelected(data.selected_provider === "fallback" ? "openai" : data.selected_provider);
-      setModel(data.selected_model || "");
+      if (initializeSelection) {
+        setSelected(data.selected_provider === "fallback" ? "openai" : data.selected_provider);
+        setModel(data.selected_model || "");
+      }
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load provider registry.");
@@ -53,7 +56,7 @@ export function ProviderCenter() {
       const body = await response.json();
       if (!response.ok) throw new Error(body?.detail?.message || body?.detail || `Provider test failed (${response.status}).`);
       setResult(body as TestResult);
-      await load();
+      await load(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Provider test failed.");
     } finally {
@@ -96,7 +99,7 @@ export function ProviderCenter() {
           : "No backup chat provider configured. Configure one in backend/.env to let chats fail over when the primary provider is unavailable."}
       </div>
       <details className="border-t border-slate-100 px-5 py-4 sm:px-6">
-        <summary className="cursor-pointer text-xs font-semibold text-blue-700 hover:text-blue-900">Configure OpenAI or Google Gemini</summary>
+        <summary className="cursor-pointer text-xs font-semibold text-blue-700 hover:text-blue-900">Configure AI providers</summary>
         <div className="mt-3 grid gap-4 text-xs leading-5 text-slate-600 md:grid-cols-2 2xl:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <h3 className="font-semibold text-slate-900">OpenAI · selected by default</h3>
@@ -113,6 +116,16 @@ export function ProviderCenter() {
               <li>Set this configuration in <code className="rounded bg-white px-1">backend/.env</code>:</li>
             </ol>
             <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-5 text-slate-100">{`LLM_PROVIDER=gemini\nLLM_MODEL=gemini-3.8-flash\nGEMINI_API_KEY=your_key_here`}</pre>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <h3 className="font-semibold text-slate-900">Gemini platform · Google Cloud ADC</h3>
+            <ol className="mt-2 list-decimal space-y-1 pl-4">
+              <li>Enable the Gemini platform API and billing on your Google Cloud project.</li>
+              <li>In a terminal, sign in with <code className="rounded bg-white px-1">gcloud auth application-default login</code>.</li>
+              <li>Set this in <code className="rounded bg-white px-1">backend/.env</code>:</li>
+            </ol>
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-5 text-slate-100">{`LLM_PROVIDER=gemini_enterprise\nLLM_MODEL=gemini-4-hydrogen\nGOOGLE_CLOUD_PROJECT=your_project_id\nGOOGLE_CLOUD_LOCATION=global`}</pre>
+            <p className="mt-2 text-[11px] text-slate-500">Requires Google Cloud credentials and an eligible billing/quota setup; it is not an anonymous or guaranteed-free endpoint.</p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <h3 className="font-semibold text-slate-900">OpenRouter · free models</h3>

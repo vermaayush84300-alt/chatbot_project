@@ -78,10 +78,29 @@ python -m pip install -r requirements.txt
 ```
 
 ### 2. Configure environment variables
+
+For OpenRouter on Windows, create a key at [OpenRouter Keys](https://openrouter.ai/settings/keys), then run the following from the project root. The script prompts for the key and updates `backend/.env`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\configure_openrouter.ps1
+```
+
+Restart the backend after running the script. In AI intelligence, select OpenRouter and send a real test request. The free router has usage limits.
+
+For manual configuration, from the `backend` directory
+
 ```powershell
 Copy-Item .env.example .env
 # Optional: set LLM_PROVIDER=openai and LLM_API_KEY=... inside backend\.env
+# For OpenRouter, create a key at https://openrouter.ai/settings/keys and set
+# LLM_PROVIDER=openrouter, LLM_MODEL=openrouter/free, OPENROUTER_API_KEY=<your-key>
+# Restart the backend after editing .env. Open AI intelligence and send a real
+# provider test request to confirm the connection. Free models have usage limits.
 # Leaving LLM_PROVIDER=auto without an API key runs the deterministic fallback cleanly.
+# To use Gemini platform ADC instead of a Gemini API key, set
+# LLM_PROVIDER=gemini_enterprise, LLM_MODEL=gemini-4-hydrogen,
+# GOOGLE_CLOUD_PROJECT=<your-project-id>, GOOGLE_CLOUD_LOCATION=global,
+# then run: gcloud auth application-default login
 ```
 
 ### 3. Start FastAPI backend

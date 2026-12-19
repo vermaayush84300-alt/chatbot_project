@@ -10,7 +10,7 @@ import type {
 } from "@/types/planning";
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "";
 
 export class ApiRequestError extends Error {
   category?: string;
@@ -27,14 +27,19 @@ export class ApiRequestError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
-    cache: "no-store",
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers || {}),
+      },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiRequestError("Cannot reach OpenCrewBot. Start the backend, then refresh the page.", { category: "BACKEND_UNAVAILABLE", retryable: true });
+  }
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     let errorOptions: ConstructorParameters<typeof ApiRequestError>[1];
@@ -55,7 +60,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         };
       }
     } catch {
-      if (rawBody) message = rawBody.slice(0, 500);
+      if (res.status >= 500 && (rawBody.includes("<html") || rawBody.trim() === "Internal Server Error")) {
+        message = "OpenCrewBot could not complete the request. Please retry.";
+        errorOptions = { category: "BACKEND_REQUEST_FAILED", retryable: true };
+      } else if (rawBody) message = rawBody.slice(0, 500);
     }
     throw new ApiRequestError(message, errorOptions);
   }

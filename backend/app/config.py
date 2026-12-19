@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{(PROJECT_ROOT / 'backend' / 'opencrewbot_m1.db').as_posix()}"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
-    # Configurable LLM provider: auto | openai | anthropic | gemini | groq | openrouter | ollama | openai_compatible | fallback
+    # Configurable LLM provider: auto | openai | anthropic | gemini | gemini_enterprise | groq | openrouter | ollama | openai_compatible | fallback
     llm_provider: str = "auto"
     llm_model: str = "gpt-4o-mini"
     llm_api_key: str = ""
@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     llm_fallback_model: str = ""
     openai_api_key: str = ""
     gemini_api_key: str = ""
+    google_cloud_project: str = ""
+    google_cloud_location: str = "global"
     anthropic_api_key: str = ""
     groq_api_key: str = ""
     openrouter_api_key: str = ""

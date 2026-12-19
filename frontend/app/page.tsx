@@ -21,6 +21,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { AgentRegistryView } from "@/components/AgentRegistryView";
 import { ApprovalWorkspace } from "@/components/ApprovalWorkspace";
+import { ChatMarkdown } from "@/components/ChatMarkdown";
 import { DashboardView } from "@/components/DashboardView";
 import { ExecutionView } from "@/components/ExecutionView";
 import { HistoryView } from "@/components/HistoryView";
@@ -480,8 +481,8 @@ export default function HomePage() {
                   ) : (
                     chatLog.map((msg, i) => <div key={`${i}-${msg.createdAt || "message"}`} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                       {msg.role === "agent" && <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Bot className="h-4 w-4" /></span>}
-                      <div className={`group max-w-[min(88%,760px)] rounded-2xl px-4 py-3.5 text-sm leading-6 shadow-sm ${msg.role === "user" ? "rounded-br-md bg-slate-950 text-white" : msg.isError ? "rounded-bl-md border border-rose-200 bg-rose-50 text-rose-800" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
-                        <div className="whitespace-pre-wrap">{msg.text}</div>
+                      <div className={`group min-w-0 max-w-[min(88%,760px)] rounded-2xl px-4 py-3.5 text-sm leading-6 shadow-sm ${msg.role === "user" ? "rounded-br-md bg-slate-950 text-white" : msg.isError ? "rounded-bl-md border border-rose-200 bg-rose-50 text-rose-800" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>
+                        {msg.role === "agent" && !msg.isError ? <ChatMarkdown text={msg.text} /> : <div className="whitespace-pre-wrap">{msg.text}</div>}
                         <div className={`mt-2 flex items-center justify-between gap-5 text-[10px] ${msg.role === "user" ? "text-slate-300" : "text-slate-400"}`}>
                           <span>{msg.provider && msg.model ? `${msg.provider} · ${msg.model}` : msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</span>
                           {msg.role === "agent" && !msg.isError && <button type="button" aria-label="Copy response" onClick={() => { void navigator.clipboard.writeText(msg.text).then(() => setChatNotice("Response copied to clipboard.")).catch(() => setChatNotice("Clipboard access is unavailable in this browser.")); }} className="inline-flex items-center gap-1 opacity-0 transition hover:text-blue-600 focus:opacity-100 group-hover:opacity-100"><Copy className="h-3 w-3" /> Copy</button>}

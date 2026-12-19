@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.config import Settings, get_settings
 
@@ -72,6 +72,8 @@ class LLMService:
             return "anthropic", key_for("anthropic", "ANTHROPIC_API_KEY"), base_url
         if provider == "gemini":
             return "gemini", key_for("gemini", "GEMINI_API_KEY"), base_url
+        if provider == "gemini_enterprise":
+            return "gemini_enterprise", "", ""
         if provider == "ollama":
             return "ollama", "", base_url or "http://localhost:11434"
         if provider == "openai_compatible":
@@ -107,6 +109,8 @@ class LLMService:
         provider, api_key, base_url = self.resolve_provider(provider_override)
         if provider == "fallback":
             return False
+        if provider == "gemini_enterprise":
+            return bool(self.settings.google_cloud_project.strip() and self.settings.google_cloud_location.strip())
         if provider in {"ollama", "openai_compatible"}:
             return bool(base_url)
         return bool(api_key)
@@ -121,7 +125,16 @@ class LLMService:
         if provider == "fallback":
             raise LLMUnavailableError("LLM provider is configured in deterministic fallback mode.")
 
-        if provider in {"openai", "openai_compatible", "groq", "openrouter"}:
+        if provider == "openrouter":
+            if not api_key:
+                raise LLMUnavailableError("OpenRouter API key is not configured.")
+            schema = json.dumps(schema_model.model_json_schema(), ensure_ascii=False)
+            raw_text, _ = self._call_openrouter(
+                base_url, api_key, self.settings.llm_model,
+                f"{system_prompt}\nReturn only JSON matching this schema:\n{schema}",
+                [{"role": "user", "content": user_prompt}],
+            )
+        elif provider in {"openai", "openai_compatible", "groq"}:
             if provider == "openai" and not api_key:
                 raise LLMUnavailableError("OpenAI API key is not configured.")
             raw_text = self._call_openai_compatible(
@@ -156,11 +169,20 @@ class LLMService:
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
             )
+        elif provider == "gemini_enterprise":
+            raw_text = self._call_gemini_enterprise(
+                model=self.settings.llm_model,
+                system_prompt=system_prompt,
+                messages=[{"role": "user", "content": user_prompt}],
+            )
         else:
             raise LLMUnavailableError(f"Unsupported LLM provider '{provider}'.")
 
         parsed = self._extract_json_object(raw_text)
-        validated = schema_model.model_validate(parsed)
+        try:
+            validated = schema_model.model_validate(parsed)
+        except ValidationError as exc:
+            raise LLMUnavailableError("The AI response did not match the requested schema.") from exc
         return validated.model_dump()
 
     def generate_response(
@@ -219,23 +241,34 @@ class LLMService:
         chosen_model = (model or self.settings.llm_model).strip()
         if provider == "fallback":
             raise LLMRequestError("No live AI provider is configured.", "MISSING_API_KEY", False)
+        if provider == "openrouter" and not api_key:
+            raise LLMRequestError(
+                "OpenRouter needs an API key. Set OPENROUTER_API_KEY in backend/.env and restart the backend.",
+                "MISSING_API_KEY",
+                False,
+            )
         if provider in {"openai", "anthropic", "gemini", "groq", "openrouter"} and not api_key:
             raise LLMRequestError("The selected AI provider is not configured.", "MISSING_API_KEY", False)
+        if provider == "gemini_enterprise" and not self.is_llm_configured(provider):
+            raise LLMRequestError(
+                "Gemini platform mode needs GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION in backend/.env.",
+                "MISSING_GOOGLE_CLOUD_PROJECT",
+                False,
+            )
         if provider == "openai_compatible" and not base_url:
             raise LLMRequestError("The OpenAI-compatible provider endpoint is not configured.", "MISSING_ENDPOINT", False)
-        if provider not in {"openai", "openai_compatible", "ollama", "anthropic", "gemini", "groq", "openrouter"}:
+        if provider not in {"openai", "openai_compatible", "ollama", "anthropic", "gemini", "gemini_enterprise", "groq", "openrouter"}:
             raise LLMRequestError("The configured AI provider is not supported.", "UNSUPPORTED_PROVIDER", False)
 
         started = time.perf_counter()
         try:
-            if provider in {"openai", "openai_compatible", "groq", "openrouter"}:
+            if provider == "openrouter":
+                content, usage = self._call_openrouter(base_url, api_key, chosen_model, system_prompt, messages)
+            elif provider in {"openai", "openai_compatible", "groq"}:
                 url = f"{base_url.rstrip('/')}/chat/completions"
                 headers = {"Content-Type": "application/json"}
                 if api_key:
                     headers["Authorization"] = f"Bearer {api_key}"
-                if provider == "openrouter":
-                    headers["HTTP-Referer"] = "https://opencrewbot.local"
-                    headers["X-Title"] = "OpenCrewBot 2.0"
                 payload = {
                     "model": chosen_model,
                     "temperature": 0.6,
@@ -269,7 +302,7 @@ class LLMService:
                 data = self._checked_json(response)
                 content = "".join(part.get("text", "") for part in data.get("content", []) if part.get("type") == "text")
                 usage = data.get("usage") or {}
-            else:
+            elif provider == "gemini":
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent"
                 response = httpx.post(
                     url,
@@ -300,6 +333,13 @@ class LLMService:
                 parts = candidate_content.get("parts", []) if isinstance(candidate_content, dict) else []
                 content = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
                 usage = data.get("usageMetadata") or {}
+            else:
+                content = self._call_gemini_enterprise(
+                    model=chosen_model,
+                    system_prompt=system_prompt,
+                    messages=messages,
+                )
+                usage = {}
         except LLMRequestError:
             raise
         except httpx.TimeoutException as exc:
@@ -329,6 +369,8 @@ class LLMService:
                 raise LLMRequestError("AI provider authentication failed. Verify provider credentials.", "INVALID_API_KEY", False)
             if response.status_code == 404:
                 raise LLMRequestError("The configured model or provider endpoint was not found.", "MODEL_NOT_FOUND", False)
+            if response.status_code == 402:
+                raise LLMRequestError("The AI provider requires available credits for this request.", "PROVIDER_QUOTA_EXCEEDED", False)
             if response.status_code == 429:
                 try:
                     body = response.json()
@@ -365,6 +407,45 @@ class LLMService:
         if not isinstance(data, dict):
             raise LLMRequestError("The AI provider returned an invalid response.", "RESPONSE_VALIDATION_FAILED", False)
         return data
+
+    def _call_openrouter(
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+    ) -> tuple[str, dict[str, Any]]:
+        """Call OpenRouter's Responses API with the full conversation context."""
+        try:
+            response = httpx.post(
+                f"{base_url.rstrip('/')}/responses",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json", "X-OpenRouter-Title": "OpenCrewBot 2.0"},
+                json={"model": model, "instructions": system_prompt, "input": messages, "stream": False},
+                timeout=self.settings.llm_timeout_seconds,
+            )
+            data = self._checked_json(response)
+            if data.get("status") != "completed":
+                raise LLMRequestError("OpenRouter did not complete the response. Check the selected model and try again.", "INCOMPLETE_RESPONSE", True)
+            output = data.get("output") or []
+            content = "".join(
+                part.get("text", "")
+                for item in output if isinstance(item, dict) and item.get("type") == "message"
+                for part in (item.get("content") or [])
+                if isinstance(part, dict) and part.get("type") == "output_text" and isinstance(part.get("text"), str)
+            )
+            if not content.strip():
+                raise LLMRequestError("OpenRouter returned no text. Try another model.", "EMPTY_CHOICES", False)
+            usage = data.get("usage")
+            return content, usage if isinstance(usage, dict) else {}
+        except LLMRequestError:
+            raise
+        except httpx.TimeoutException as exc:
+            raise LLMRequestError("The AI provider request timed out.", "REQUEST_TIMEOUT", True) from exc
+        except httpx.RequestError as exc:
+            raise LLMRequestError("OpenRouter could not be reached.", "NETWORK_ERROR", True) from exc
+        except (ValueError, TypeError) as exc:
+            raise LLMRequestError("OpenRouter returned an invalid response.", "RESPONSE_VALIDATION_FAILED", False) from exc
 
     def _call_openai_compatible(
         self,
@@ -457,6 +538,91 @@ class LLMService:
                 return data["candidates"][0]["content"]["parts"][0]["text"]
         except Exception as exc:
             raise LLMUnavailableError(f"Gemini request failed: {exc}") from exc
+
+    def _call_gemini_enterprise(
+        self,
+        model: str,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+    ) -> str:
+        """Call Gemini platform Interactions API using Google Cloud ADC credentials."""
+        try:
+            from google import genai
+        except ImportError as exc:
+            raise LLMRequestError(
+                "Gemini platform support is missing from this backend environment. Run pip install -r backend/requirements.txt and restart.",
+                "GEMINI_SDK_MISSING",
+                False,
+            ) from exc
+
+        prompt = "\n\n".join(
+            f"{'User' if item.get('role') == 'user' else 'Assistant'}: {item.get('content', '')}"
+            for item in messages
+        )
+        client = None
+        try:
+            client = genai.Client(
+                enterprise=True,
+                project=self.settings.google_cloud_project.strip(),
+                location=self.settings.google_cloud_location.strip(),
+            )
+            # Chat history is already stored locally by OpenCrewBot, so opt out
+            # of provider-side interaction storage and send only the required turns.
+            interaction = client.interactions.create(
+                model=model,
+                input=prompt,
+                system_instruction=system_prompt,
+                store=False,
+            )
+            content = getattr(interaction, "output_text", None)
+            if not isinstance(content, str) or not content.strip():
+                raise LLMRequestError(
+                    "Gemini platform returned an empty answer. Check model access and try again.",
+                    "EMPTY_RESPONSE",
+                    False,
+                )
+            return content.strip()
+        except LLMRequestError:
+            raise
+        except Exception as exc:
+            description = str(exc).lower()
+            status_code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+            try:
+                status_code = int(status_code)
+            except (TypeError, ValueError):
+                status_code = None
+            if "default credentials" in description or "application default credentials" in description:
+                raise LLMRequestError(
+                    "Google Cloud credentials are missing. Run `gcloud auth application-default login`, then restart the backend.",
+                    "MISSING_GOOGLE_CREDENTIALS",
+                    False,
+                ) from exc
+            if status_code in {401, 403}:
+                raise LLMRequestError(
+                    "Google Cloud denied access. Check that the Gemini platform API is enabled and this account has the Vertex AI User role on the project.",
+                    "GOOGLE_CLOUD_PERMISSION_DENIED",
+                    False,
+                ) from exc
+            if status_code == 404:
+                raise LLMRequestError("The Gemini model or project location was not found.", "MODEL_NOT_FOUND", False) from exc
+            if status_code == 429:
+                quota_markers = ("quota", "billing", "resource exhausted", "usage limit")
+                if any(marker in description for marker in quota_markers):
+                    raise LLMRequestError(
+                        "The Gemini project has reached its quota. Check Google Cloud billing and Gemini platform quotas.",
+                        "PROVIDER_QUOTA_EXCEEDED",
+                        False,
+                    ) from exc
+                raise LLMRequestError("Gemini is temporarily rate-limiting requests. Wait briefly and retry.", "RATE_LIMIT_EXCEEDED", True) from exc
+            if status_code == 400:
+                raise LLMRequestError("Gemini rejected the request. Check the model and request configuration.", "INVALID_REQUEST", False) from exc
+            raise LLMRequestError("The Gemini platform request failed. Check Google Cloud credentials, API access, and connectivity.", "PROVIDER_UNAVAILABLE", True) from exc
+        finally:
+            if client is not None:
+                try:
+                    client.close()
+                except Exception:
+                    pass
 
     @staticmethod
     def _extract_json_object(raw_text: str) -> dict[str, Any]:
